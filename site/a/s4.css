@@ -6,3 +6,9 @@
 .guide .btn{min-height:44px;flex-shrink:0;background:#fff;color:var(--g);border:1px solid var(--tint2)}
 @keyframes gfade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @media (max-width:560px){.guide{flex-wrap:wrap}.guide .btn{width:100%}}
+.dlg.fx{position:relative;isolation:isolate}
+.dlg.fx::before{content:"";position:absolute;left:0;right:0;top:0;height:260px;z-index:-1;background:var(--fx) center/cover no-repeat;opacity:.3;filter:saturate(1.1);-webkit-mask:linear-gradient(180deg,#000 0%,#0009 45%,transparent 100%);mask:linear-gradient(180deg,#000 0%,#0009 45%,transparent 100%);border-radius:22px 22px 0 0;pointer-events:none;animation:fxin .8s var(--ease) both}
+.dlg.fx::after{content:"";position:absolute;left:0;right:0;top:0;height:260px;z-index:-1;background:linear-gradient(180deg,#ffffff40,#fff 100%);border-radius:22px 22px 0 0;pointer-events:none}
+@keyframes fxin{from{opacity:0;transform:scale(1.04)}}
+.dlg.fx .x{background:#ffffffd9;backdrop-filter:blur(6px)}
+.guide .btn .di{display:inline-flex;margin-left:8px}

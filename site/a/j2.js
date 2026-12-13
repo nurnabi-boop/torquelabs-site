@@ -30,7 +30,7 @@ let lastFocus=null,tt;
 const say=h=>{toast.innerHTML=h;toast.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>toast.classList.remove('on'),2600)};
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 const X='<button type="button" class="x" data-close aria-label="Close"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6 6 18"/></svg></button>';
-const open=html=>{lastFocus=document.activeElement;dlg.innerHTML=html;ov.hidden=false;document.body.style.overflow='hidden';(dlg.querySelector('input,button.btn')||dlg.querySelector('.x')).focus()};
+const open=html=>{lastFocus=document.activeElement;dlg.classList.remove('fx');dlg.innerHTML=html;ov.hidden=false;document.body.style.overflow='hidden';(dlg.querySelector('input,button.btn')||dlg.querySelector('.x')).focus()};
 const close=()=>{ov.hidden=true;document.body.style.overflow='';if(location.hash.startsWith('#p-'))history.replaceState?history.replaceState(null,'','#resources'):0;if(lastFocus)lastFocus.focus()};
 ov.addEventListener('click',e=>{if(e.target==ov||e.target.closest('[data-close]'))close()});
 addEventListener('keydown',e=>{if(e.key=='Escape'&&!ov.hidden)close()});
@@ -45,7 +45,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-copy]');if
 const SBU='https://goiyrsvtcjvqiyysvsew.supabase.co',SBK='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdvaXlyc3Z0Y2p2cWl5eXN2c2V3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY5NTE1NzAsImV4cCI6MjExMjUyNzU3MH0.Co7CzfJH77V8sUhT3vWgMyjIrB32FgsDpkK-7V223a0';
 const SBH={apikey:SBK,Authorization:'Bearer '+SBK};
 let RES=null,pend=null;
-const fill=html=>{if(ov.hidden)open(html);else{dlg.innerHTML=html;(dlg.querySelector('input,.btn')||dlg.querySelector('.x')).focus()}};
+const fill=(html,p)=>{if(ov.hidden)open(html);else{dlg.innerHTML=html;(dlg.querySelector('input,.btn')||dlg.querySelector('.x')).focus()}const im=p&&p.img&&/^https:\/\//.test(p.img)?p.img:'';dlg.classList.toggle('fx',!!im);if(im)dlg.style.setProperty('--fx','url("'+im.replace(/["\\\n()\s]/g,encodeURIComponent)+'")');else dlg.style.removeProperty('--fx')};
+const DL='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>';
 const usr=()=>{try{return JSON.parse(store.get('tl-user'))||{}}catch(e){return {}}};
 const rpc=(fn,body)=>fetch(SBU+'/rest/v1/rpc/'+fn,{method:'POST',headers:Object.assign({'Content-Type':'application/json'},SBH),body:JSON.stringify(body)}).then(async r=>{const j=await r.json().catch(()=>null);if(!r.ok)throw new Error(j&&j.message||'');return j});
 const rhead=(t,k)=>'<div class="dh"><div>'+(k?'<p class="crumb" style="margin-bottom:12px">'+k+'</p>':'')+'<h3 id="dt">'+esc(t)+'</h3></div>'+X+'</div>';
@@ -58,9 +59,9 @@ const getRes=p=>{
  const intro=kind=='order'?'Leave your name and email and we will get in touch about your order.':kind=='list'?'Leave your name and email and we will tell you when it is ready.':'Add your name, then your email, and it is yours.';
  const last=kind=='order'?'Send order request':kind=='list'?'Join the list':p.del=='text'?'Get the prompt':p.del=='link'?'Get the link':'Download';
  let name=u.n||'';
- const s1=()=>{fill(rhead(p.n,'Step 1 of 2')+'<p class="lead" style="margin-top:6px;font-size:16px">'+intro+'</p><form id="gf" novalidate><label class="f">Your name<input id="gn" autocomplete="name" required value="'+esc(name)+'"></label><p class="err" id="gerr"></p><button class="btn" type="submit">Next<i>'+A+'</i></button></form>');
+ const s1=()=>{fill(rhead(p.n,'Step 1 of 2')+'<p class="lead" style="margin-top:6px;font-size:16px">'+intro+'</p><form id="gf" novalidate><label class="f">Your name<input id="gn" autocomplete="name" required value="'+esc(name)+'"></label><p class="err" id="gerr"></p><button class="btn" type="submit">Next<i>'+A+'</i></button></form>',p);
   $('gf').addEventListener('submit',e=>{e.preventDefault();const n=$('gn').value.trim();if(n.length<2){$('gerr').textContent='Please add your name.';return}name=n;s2()})};
- const s2=()=>{fill(rhead(p.n,'Step 2 of 2')+'<p class="lead" style="margin-top:6px;font-size:16px">Thanks, '+esc(name)+'. Now add your email.</p><form id="gf" novalidate><label class="f">Your email<input id="ge" type="email" autocomplete="email" required value="'+esc(u.m||'')+'"></label><p class="err" id="gerr"></p><div style="display:flex;flex-wrap:wrap;gap:10px"><button class="btn" type="submit" id="gs">'+esc(last)+'<i>'+A+'</i></button><button class="btn ghost" type="button" id="gb">Back</button></div></form>');
+ const s2=()=>{fill(rhead(p.n,'Step 2 of 2')+'<p class="lead" style="margin-top:6px;font-size:16px">Thanks, '+esc(name)+'. Now add your email.</p><form id="gf" novalidate><label class="f">Your email<input id="ge" type="email" autocomplete="email" required value="'+esc(u.m||'')+'"></label><p class="err" id="gerr"></p><div style="display:flex;flex-wrap:wrap;gap:10px"><button class="btn" type="submit" id="gs">'+esc(last)+'<i>'+(p.del=='file'&&kind=='get'?DL:A)+'</i></button><button class="btn ghost" type="button" id="gb">Back</button></div></form>',p);
   $('gb').addEventListener('click',s1);
   $('gf').addEventListener('submit',async e=>{e.preventDefault();const m=$('ge').value.trim();const iss=emailIssue(m);if(iss){mailErr(iss);return}
    const b=$('gs');b.disabled=true;$('gerr').textContent='';
@@ -69,14 +70,15 @@ const getRes=p=>{
  s1();
 };
 const done=(p,r,n,m)=>{
- if(p.pt=='paid')return fill(rhead('Thanks, '+n)+'<p class="lead" style="font-size:16px">We got your order request for <b>'+esc(p.n)+'</b> ('+esc(money(p))+'). We will email you at '+esc(m)+' with the next steps.</p><button type="button" class="btn" data-close style="margin-top:20px">Done<i>'+A+'</i></button>');
- if(p.del=='none')return fill(rhead('You are on the list')+'<p class="lead" style="font-size:16px">We will email you at '+esc(m)+' when <b>'+esc(p.n)+'</b> is ready.</p><button type="button" class="btn" data-close style="margin-top:20px">Done<i>'+A+'</i></button>');
+ const fill2=h=>fill(h,p);
+ if(p.pt=='paid')return fill2(rhead('Thanks, '+n)+'<p class="lead" style="font-size:16px">We got your order request for <b>'+esc(p.n)+'</b> ('+esc(money(p))+'). We will email you at '+esc(m)+' with the next steps.</p><button type="button" class="btn" data-close style="margin-top:20px">Done<i>'+A+'</i></button>');
+ if(p.del=='none')return fill2(rhead('You are on the list')+'<p class="lead" style="font-size:16px">We will email you at '+esc(m)+' when <b>'+esc(p.n)+'</b> is ready.</p><button type="button" class="btn" data-close style="margin-top:20px">Done<i>'+A+'</i></button>');
  p.dc=(p.dc||0)+1;
  const fu=(fp,fn)=>SBU+'/storage/v1/object/public/resource-files/'+fp.split('/').map(encodeURIComponent).join('/')+'?download='+encodeURIComponent(fn||'download');
- const guide=r.guide_path?'<div class="guide"><span class="gi" aria-hidden="true">PDF</span><div><b>How to install and use it</b><small>Step-by-step instructions for '+esc(p.n)+'.</small></div><a class="btn ghost" href="'+esc(fu(r.guide_path,r.guide_name||'Instructions.pdf'))+'">Download instructions</a></div>':'';
- if(r.delivery=='link'&&/^https?:\/\//i.test(r.link_url||''))return fill(rhead(p.n)+'<p class="lead" style="font-size:16px">Thanks, '+esc(n)+'. Your link is ready.</p><a class="btn" href="'+esc(r.link_url)+'" target="_blank" rel="noopener" style="margin-top:20px">Open '+esc(p.n)+'<i>'+A+'</i></a>'+guide);
- if(r.delivery=='file'&&r.file_path){const url=fu(r.file_path,r.file_name);return fill(rhead(p.n)+'<p class="lead" style="font-size:16px">Thanks, '+esc(n)+'. Your file is ready.</p><a class="btn" href="'+esc(url)+'" style="margin-top:20px">Download '+esc(r.file_name||'file')+'<i>'+A+'</i></a>'+guide)}
- if(r.delivery=='text'){fill(rhead(p.n)+'<pre id="gt">'+esc(r.body||'')+'</pre><button type="button" class="btn" id="gc">Copy prompt<i>'+A+'</i></button><p class="small">Fill in anything in brackets, then paste it into ChatGPT, Claude or Gemini.</p>');
+ const guide=r.guide_path?'<div class="guide"><span class="gi" aria-hidden="true">PDF</span><div><b>How to install and use it</b><small>Step-by-step instructions for '+esc(p.n)+'.</small></div><a class="btn ghost" href="'+esc(fu(r.guide_path,r.guide_name||'Instructions.pdf'))+'">Download instructions<span class="di">'+DL+'</span></a></div>':'';
+ if(r.delivery=='link'&&/^https?:\/\//i.test(r.link_url||''))return fill2(rhead(p.n)+'<p class="lead" style="font-size:16px">Thanks, '+esc(n)+'. Your link is ready.</p><a class="btn" href="'+esc(r.link_url)+'" target="_blank" rel="noopener" style="margin-top:20px">Open '+esc(p.n)+'<i>'+A+'</i></a>'+guide);
+ if(r.delivery=='file'&&r.file_path){const url=fu(r.file_path,r.file_name);return fill2(rhead(p.n)+'<p class="lead" style="font-size:16px">Thanks, '+esc(n)+'. Your file is ready.</p><a class="btn" href="'+esc(url)+'" style="margin-top:20px">Download '+esc(r.file_name||'file')+'<i>'+DL+'</i></a>'+guide)}
+ if(r.delivery=='text'){fill2(rhead(p.n)+'<pre id="gt">'+esc(r.body||'')+'</pre><button type="button" class="btn" id="gc">Copy prompt<i>'+A+'</i></button><p class="small">Fill in anything in brackets, then paste it into ChatGPT, Claude or Gemini.</p>');
   $('gc').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(r.body||'');say('<b>Copied.</b> Paste it into ChatGPT, Claude or Gemini.')}catch(e){say('Copy did not work here. Select the text and copy it.')}});return}
  fill(rhead('Thanks, '+n)+'<p class="lead" style="font-size:16px">We will email you at '+esc(m)+' about <b>'+esc(p.n)+'</b>.</p>');
 };
