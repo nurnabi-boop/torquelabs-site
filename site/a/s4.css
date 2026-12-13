@@ -6,9 +6,14 @@
 .guide .btn{min-height:44px;flex-shrink:0;background:#fff;color:var(--g);border:1px solid var(--tint2)}
 @keyframes gfade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @media (max-width:560px){.guide{flex-wrap:wrap}.guide .btn{width:100%}}
-.dlg.fx{position:relative;isolation:isolate}
-.dlg.fx::before{content:"";position:absolute;left:0;right:0;top:0;height:260px;z-index:-1;background:var(--fx) center/cover no-repeat;opacity:.3;filter:saturate(1.1);-webkit-mask:linear-gradient(180deg,#000 0%,#0009 45%,transparent 100%);mask:linear-gradient(180deg,#000 0%,#0009 45%,transparent 100%);border-radius:22px 22px 0 0;pointer-events:none;animation:fxin .8s var(--ease) both}
-.dlg.fx::after{content:"";position:absolute;left:0;right:0;top:0;height:260px;z-index:-1;background:linear-gradient(180deg,#ffffff40,#fff 100%);border-radius:22px 22px 0 0;pointer-events:none}
-@keyframes fxin{from{opacity:0;transform:scale(1.04)}}
-.dlg.fx .x{background:#ffffffd9;backdrop-filter:blur(6px)}
 .guide .btn .di{display:inline-flex;margin-left:8px}
+.dlg.fx{position:relative;isolation:isolate;max-width:900px;min-height:380px;padding:44px 48px;overflow-x:hidden}
+.dlg.fx::before{content:"";position:absolute;top:0;right:0;bottom:0;width:60%;z-index:-2;background:var(--fx) center/cover no-repeat;pointer-events:none;animation:fxin .7s var(--ease) both}
+.dlg.fx::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#fff 0%,#fff 44%,#ffffffe6 56%,#ffffff80 72%,#fff0 92%);pointer-events:none}
+@keyframes fxin{from{opacity:0}}
+.dlg.fx>:not(.guide){max-width:56%}
+.dlg.fx>.dh{max-width:none}.dlg.fx>.dh>div{max-width:56%}
+.dlg.fx .lead{color:#3c4636}
+.dlg.fx .guide{background:#ffffffeb;backdrop-filter:blur(8px)}
+.dlg.fx .x{background:#ffffffe6;backdrop-filter:blur(6px);box-shadow:0 6px 18px -8px #0004}
+@media(max-width:760px){.dlg.fx{padding:28px 24px;min-height:0}.dlg.fx::before{left:0;width:auto;bottom:auto;height:220px}.dlg.fx::after{background:linear-gradient(180deg,#ffffffb3 0,#ffffffe6 120px,#fff 220px)}.dlg.fx>:not(.guide),.dlg.fx>.dh>div{max-width:none}}
