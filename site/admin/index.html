@@ -8,124 +8,133 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1024 1024'%3E%3Crect width='1024' height='1024' rx='200' fill='%239fe870'/%3E%3Cpath d='M290 392h444a22 22 0 0 1 22 24l-25 286a66 66 0 0 1-66 66H360a66 66 0 0 1-66-66L268 416a22 22 0 0 1 22-24z' fill='%23183300'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Outfit:wght@500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Outfit:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-:root{--forest:#163300;--raised:#214a05;--lime:#9fe870;--surface:#f5f7f2;--tint:#eef8e6;--body:#3d4a35;--leaf:#2f6b0f;--soft:#d6edc4;--slot:#e4e8df;--danger:#a3261a;--mute:#5f6b58}
-*{box-sizing:border-box}
-body{margin:0;background:var(--surface);color:var(--body);font:16px/1.45 "Instrument Sans",Arial,sans-serif}
-h1,h2,h3{font-family:Outfit,Arial,sans-serif;font-weight:600;color:var(--forest);margin:0;letter-spacing:-.4px}
-.eyebrow{font-size:14px;font-weight:600;color:var(--leaf);margin:0;text-transform:uppercase;letter-spacing:.06em}
-:focus-visible{outline:3px solid var(--lime);outline-offset:2px}
+:root{--g:#163300;--g2:#214a05;--g3:#2f6b0f;--lime:#9fe870;--leaf:#c5f2a6;--tint:#eef8e6;--tint2:#d6edc4;--ink:#0e1a07;--mute:#5f6b58;--line:#e4e8df;--soft:#f5f7f2;--warm:#f1f6ea;--danger:#a33a1f;--ease:cubic-bezier(.22,1,.36,1)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#fff;color:var(--ink);font:16px/1.55 Outfit,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:"Instrument Sans",system-ui,sans-serif;font-weight:500;letter-spacing:-.035em;margin:0;color:var(--ink)}
+p{margin:0}
+a{color:inherit}
+button,input,select,textarea{font:inherit}
 [hidden]{display:none!important}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:999px;border:none;font:600 15px "Instrument Sans",Arial,sans-serif;cursor:pointer;text-decoration:none}
-.btn.lime{background:var(--lime);color:var(--forest)}
-.btn.dark{background:var(--forest);color:#fff}
-.btn.ghost{background:transparent;color:var(--forest);border:2px solid var(--forest)}
-.btn.danger{background:transparent;color:var(--danger);border:2px solid var(--danger)}
-.btn:disabled{opacity:.5;cursor:default}
-.panel{background:#fff;border:1px solid var(--slot);border-radius:20px;padding:24px}
-label,.lbl{display:block;font-weight:600;color:var(--forest);margin-bottom:6px;font-size:14px}
-input[type=text],input[type=email],input[type=password],input[type=number],input[type=url],select,textarea{width:100%;border:2px solid var(--slot);border-radius:12px;background:#fff;color:var(--forest);font:16px "Instrument Sans",Arial,sans-serif;padding:11px 14px}
-input:focus,select:focus,textarea:focus{border-color:var(--leaf);outline:none}
-textarea{min-height:200px;resize:vertical;line-height:1.5}
+:focus-visible{outline:2px solid var(--g3);outline-offset:3px}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:14px;color:var(--g);background:var(--tint);border-radius:99px;padding:6px 14px;margin:0 0 16px}
+.eyebrow::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--g3);box-shadow:0 0 0 3px #9fe87099}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:14px;background:var(--g);color:#fff;border-radius:9px;padding:8px 18px;font-weight:500;font-size:15px;border:0;cursor:pointer;min-height:46px;text-decoration:none;transition:background .3s,transform .3s var(--ease),box-shadow .3s}
+.btn:hover{background:var(--g2);transform:translateY(-2px);box-shadow:0 12px 24px -12px #16330080}
+.btn i{display:grid;place-items:center;width:30px;height:30px;border-radius:6px;background:var(--lime);color:var(--g);font-style:normal;margin-right:-10px}
+.btn.lime,.btn.dark{background:var(--g);color:#fff}
+.btn.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.btn.ghost:hover{background:var(--soft);box-shadow:none}
+.btn.danger{background:#fff;color:var(--danger);border:1px solid #efc9c0}
+.btn.danger:hover{background:#fdf1ee;box-shadow:none}
+.btn:disabled{opacity:.5;cursor:default;transform:none}
+.panel{background:#fff;border:1px solid var(--line);border-radius:20px;padding:24px}
+label,.lbl{display:block;font-size:14px;color:var(--mute);margin-bottom:6px}
+input[type=text],input[type=email],input[type=password],input[type=number],input[type=url],select,textarea{display:block;width:100%;min-height:46px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);font-size:16px;padding:10px 14px}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--g3);outline-offset:1px}
+textarea{min-height:200px;resize:vertical;line-height:1.6}
 textarea.short{min-height:84px}
 .field{margin-bottom:16px}
 .row{display:flex;flex-wrap:wrap;gap:16px}.row>*{flex:1 1 180px}
-.msg{border-radius:12px;padding:12px 14px;margin-bottom:16px;font-weight:600}
-.msg.ok{background:var(--lime);color:var(--forest)}.msg.err{background:#fbe3df;color:var(--danger)}
-.check{display:flex;align-items:center;gap:10px;font-weight:600;color:var(--forest)}
-.check input{width:22px;height:22px;accent-color:var(--forest)}
-.seg{display:flex;flex-wrap:wrap;gap:8px}
-.seg label{margin:0;display:inline-flex;align-items:center;gap:8px;border:2px solid var(--slot);border-radius:999px;padding:8px 14px;cursor:pointer;font-weight:600;font-size:14px}
-.seg input{accent-color:var(--forest)}
-.seg label:has(input:checked){border-color:var(--forest);background:var(--tint)}
+.msg{border-radius:10px;padding:12px 14px;margin-bottom:16px;font-size:15px}
+.msg.ok{background:var(--tint);color:var(--g);border:1px solid var(--tint2)}.msg.err{background:#fdf1ee;color:var(--danger);border:1px solid #efc9c0}
+.check{display:flex;align-items:center;gap:10px;color:var(--ink);font-size:15px}
+.check input{width:20px;height:20px;accent-color:var(--g)}
+.seg{display:flex;flex-wrap:wrap;gap:4px;background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:4px}
+.seg label{margin:0;display:inline-flex;align-items:center;cursor:pointer;padding:8px 14px;border-radius:9px;font-size:15px;color:#2b3328;transition:background .3s,color .3s}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg label:has(input:checked){background:var(--g);color:#fff}
+.seg label:has(input:focus-visible){outline:2px solid var(--g3);outline-offset:2px}
 .hint{font-size:13px;margin-top:6px;color:var(--mute)}
-/* Sign-in */
-.auth-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:var(--forest)}
-.auth{width:100%;max-width:420px;background:#fff;border-radius:24px;padding:32px}
-.logo{display:flex;align-items:center;gap:10px;font:600 20px Outfit,Arial,sans-serif;color:var(--forest);text-decoration:none;margin-bottom:22px}
-/* Shell */
-.shell{display:flex;flex-wrap:wrap;min-height:100vh}
-.side{flex:0 0 248px;background:var(--forest);color:var(--soft);display:flex;flex-direction:column;gap:28px;padding:28px 20px}
-.side .logo{color:#fff;margin:0}
-.nav{display:flex;flex-direction:column;gap:6px}
-.nav button{display:flex;align-items:center;gap:12px;width:100%;min-height:46px;padding:0 14px;border:none;border-radius:12px;background:transparent;color:var(--soft);font:600 15px "Instrument Sans",Arial,sans-serif;cursor:pointer;text-align:left}
-.nav button:hover{background:var(--raised)}
-.nav button[aria-current="page"]{background:var(--lime);color:var(--forest)}
-.nav .count{margin-left:auto;font-size:12px;background:var(--raised);color:var(--soft);border-radius:999px;padding:2px 8px}
-.nav button[aria-current="page"] .count{background:var(--forest);color:var(--lime)}
-.me{margin-top:auto;background:var(--raised);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:10px}
-.me .who{display:flex;align-items:center;gap:10px;min-width:0}
-.avatar{width:38px;height:38px;flex:0 0 38px;border-radius:999px;background:var(--lime);color:var(--forest);font:600 15px Outfit,Arial,sans-serif;display:flex;align-items:center;justify-content:center}
-.me b{display:block;color:#fff;font-size:15px}
-.me small{display:block;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.me .btn{min-height:40px;background:transparent;color:#fff;border:1.5px solid var(--soft);font-size:14px}
-.main{flex:1 1 640px;min-width:0;padding:36px 40px 80px}
-.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:28px}
-.top h1{font-size:clamp(30px,3.4vw,42px);line-height:1.05}
+.logo{display:flex;align-items:center;gap:10px;font:600 20px "Instrument Sans",sans-serif;letter-spacing:-.03em;color:var(--ink);text-decoration:none}
+.logo small{display:block;font:500 12px Outfit,sans-serif;color:var(--mute);letter-spacing:0;line-height:1.2}
+/* Sign-in screens */
+.auth-wrap{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;padding:24px;background:linear-gradient(180deg,var(--warm),#fff)}
+.auth{width:100%;max-width:440px;background:#fff;border:1px solid var(--line);border-radius:22px;padding:32px;box-shadow:0 40px 70px -40px #16330040}
+.auth h1{font-size:34px;letter-spacing:-.045em;margin-bottom:20px}
+.linkbtn{background:none;border:0;padding:8px 0;min-height:44px;color:var(--g3);font-size:15px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+/* Dashboard shell */
+.top-nav{position:sticky;top:0;z-index:20;background:#ffffffe6;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.top-nav .in{max-width:1240px;margin:0 auto;padding:0 24px;height:80px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.nav{display:flex;gap:2px;background:var(--soft);border:1px solid var(--line);border-radius:11px;padding:4px}
+.nav button{all:unset;cursor:pointer;display:flex;align-items:center;gap:8px;padding:7px 13px;border-radius:8px;font-size:15px;color:#2b3328;transition:background .3s,box-shadow .3s}
+.nav button svg{display:none}
+.nav button[aria-current="page"]{background:#fff;box-shadow:0 1px 3px #0000001a;color:var(--ink)}
+.nav button:focus-visible{outline:2px solid var(--g3)}
+.nav .count{font-style:normal;font-size:12px;color:var(--mute)}
+.me{display:flex;align-items:center;gap:12px}
+.me .who{display:flex;align-items:center;gap:10px;text-align:right}
+.me b{display:block;font-weight:500;font-size:15px}
+.me small{display:block;font-size:12px;color:var(--mute)}
+.avatar{width:38px;height:38px;flex:0 0 38px;border-radius:50%;background:var(--lime);color:var(--g);font:600 14px "Instrument Sans",sans-serif;display:flex;align-items:center;justify-content:center}
+.me .btn{min-height:40px;font-size:14px;padding:6px 14px}
+.main{max-width:1240px;margin:0 auto;padding:0 24px 104px}
+.hero{background:linear-gradient(180deg,var(--warm),#fff);border-bottom:1px solid transparent}
+.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px;padding:48px 0 32px}
+.top h1{font-size:clamp(36px,4.4vw,56px);line-height:1.02;font-weight:400;letter-spacing:-.048em}
 /* Overview */
-.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:16px;margin-bottom:24px}
-.stat{background:#fff;border:1px solid var(--slot);border-radius:20px;padding:20px;display:flex;flex-direction:column;gap:6px}
-.stat.hero{background:var(--forest);border-color:var(--forest)}
-.stat .k{font-size:14px;font-weight:600;color:var(--leaf)}
-.stat.hero .k{color:var(--lime)}
-.stat .v{font:600 38px/1 Outfit,Arial,sans-serif;color:var(--forest)}
-.stat.hero .v{color:#fff}
-.stat .s{font-size:13px;color:var(--mute)}
-.stat.hero .s{color:var(--soft)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px;margin-bottom:16px}
+.stat{padding:22px;border-radius:20px;background:var(--soft);display:flex;flex-direction:column;justify-content:space-between;min-height:170px}
+.stat.hero{background:var(--g);color:#fff}
+.stat .k{font-size:15px;color:var(--mute)}
+.stat.hero .k,.stat.hero .s{color:#b8c9ae}
+.stat .v{display:block;font:400 clamp(40px,4vw,54px)/1 "Instrument Sans",sans-serif;letter-spacing:-.05em;margin:18px 0 8px;color:var(--ink)}
+.stat.hero .v{color:var(--lime)}
+.stat .s{font-size:14px;color:var(--mute)}
 .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px}
-.panel h2{font-size:22px;margin-bottom:4px}
-.panel .sub{margin:0 0 16px;font-size:14px;color:var(--mute)}
+.panel h2{font-size:24px;margin-bottom:4px}
+.panel .sub{margin:0 0 18px;font-size:15px;color:var(--mute)}
 .bars{display:flex;flex-direction:column;gap:14px}
 .bar-row{display:flex;flex-direction:column;gap:6px}
-.bar-row .t{display:flex;justify-content:space-between;gap:12px;font-size:15px;color:var(--forest);font-weight:600}
-.track{height:10px;border-radius:999px;background:var(--tint);overflow:hidden}
-.track i{display:block;height:100%;border-radius:999px;background:var(--leaf)}
+.bar-row .t{display:flex;justify-content:space-between;gap:12px;font-size:15px}
+.track{height:8px;border-radius:99px;background:var(--soft);overflow:hidden}
+.track i{display:block;height:100%;border-radius:99px;background:var(--lime)}
 .feed{list-style:none;margin:0;padding:0}
-.feed li{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--tint)}
+.feed li{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
 .feed li:last-child{border-bottom:none}
-.feed .avatar{width:34px;height:34px;flex-basis:34px;font-size:13px;background:var(--tint)}
+.feed .avatar{width:34px;height:34px;flex-basis:34px;font-size:12px;background:var(--tint)}
 .feed .info{flex:1;min-width:0}
-.feed .info b{display:block;color:var(--forest);font-size:15px}
-.feed .info small{display:block;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.feed time{font-size:12px;white-space:nowrap}
-.none{padding:24px;text-align:center;font-size:15px;background:var(--surface);border-radius:12px}
+.feed .info b{display:block;font-weight:500;font-size:15px}
+.feed .info small{display:block;font-size:13px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.feed time{font-size:12px;color:var(--mute);white-space:nowrap}
+.none{padding:28px;text-align:center;font-size:15px;color:var(--mute);background:var(--soft);border-radius:14px}
 /* Resources */
-.layout{display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start}
+.layout{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start}
 .layout .form{flex:1 1 420px}.layout .list{flex:1.3 1 460px;min-width:0}
-.drop{border:2px dashed var(--leaf);border-radius:12px;background:var(--surface);aspect-ratio:16/9;display:flex;align-items:center;justify-content:center;text-align:center;cursor:pointer;overflow:hidden;position:relative;color:var(--leaf);font-weight:600;padding:12px}
+.drop{border:1px dashed var(--g3);border-radius:14px;background:var(--soft);aspect-ratio:16/9;display:flex;align-items:center;justify-content:center;text-align:center;cursor:pointer;overflow:hidden;position:relative;color:var(--g3);font-size:15px;padding:12px}
 .drop img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .drop.over{background:var(--tint)}
-.filebox{border:2px dashed var(--slot);border-radius:12px;padding:14px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-.filebox span{flex:1 1 200px;font-weight:600;color:var(--forest);word-break:break-all}
-.item{display:flex;gap:14px;align-items:center;padding:10px;border-radius:14px;background:var(--surface);margin-bottom:10px}
-.item .thumb{width:96px;aspect-ratio:16/9;border-radius:8px;background:var(--slot);object-fit:cover;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;color:var(--leaf)}
+.filebox{border:1px dashed var(--line);border-radius:12px;padding:12px 14px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:var(--soft)}
+.filebox span{flex:1 1 200px;color:var(--ink);word-break:break-all;font-size:15px}
+.item{display:flex;gap:14px;align-items:center;padding:12px;border-radius:16px;border:1px solid var(--line);margin-bottom:10px;transition:box-shadow .45s var(--ease),transform .45s var(--ease)}
+.item:hover{box-shadow:0 22px 40px -26px #16330055}
+.item .thumb{width:96px;aspect-ratio:16/9;border-radius:10px;background:var(--g);object-fit:cover;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--lime)}
 .item .meta{flex:1;min-width:0}
-.item h3{font:600 16px "Instrument Sans",Arial,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.item small{font-size:13px}
-.item small a{color:var(--leaf)}
-.tag{display:inline-block;font-size:12px;font-weight:600;border-radius:999px;padding:2px 8px;margin-right:6px}
-.tag.on{background:var(--lime);color:var(--forest)}.tag.off{background:var(--slot);color:var(--forest)}.tag.paid{background:var(--forest);color:var(--lime)}
+.item h3{font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item small{font-size:13px;color:var(--mute)}
+.item small a{color:var(--g3)}
+.tag{display:inline-flex;align-items:center;font-size:12px;padding:2px 9px;border-radius:99px;background:var(--soft);border:1px solid var(--line);color:var(--ink);margin:4px 6px 4px 0}
+.tag.on{background:var(--tint);border-color:var(--tint2);color:var(--g)}.tag.off{background:#fff;border-style:dashed;color:var(--mute)}.tag.paid{background:var(--g);border-color:var(--g);color:var(--lime)}
 .acts{display:flex;gap:8px;flex-shrink:0}
-.acts .btn{min-height:40px;padding:0 14px;font-size:14px}
+.acts .btn{min-height:38px;padding:0 14px;font-size:14px}
 fieldset{border:none;margin:0 0 16px;padding:0}
-legend{font-weight:600;color:var(--forest);margin-bottom:8px;font-size:14px;padding:0}
+legend{font-size:14px;color:var(--mute);margin-bottom:8px;padding:0}
 /* Audience */
 .filters{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:14px}
 .filters>*{flex:1 1 180px}
 table.leads{width:100%;border-collapse:collapse;font-size:15px;min-width:680px}
-table.leads th{text-align:left;font-size:13px;color:var(--forest);padding:10px 12px;border-bottom:2px solid var(--slot)}
-table.leads td{padding:12px;border-bottom:1px solid var(--tint)}
+table.leads th{text-align:left;font-weight:500;font-size:13px;color:var(--mute);padding:10px 12px;border-bottom:1px solid var(--line)}
+table.leads td{padding:12px;border-bottom:1px solid var(--line)}
 table.leads td.none{text-align:center;padding:28px}
-.kind{font-size:12px;font-weight:600;border-radius:999px;padding:2px 8px;background:var(--tint);color:var(--forest)}
-.kind.order{background:var(--forest);color:var(--lime)}.kind.waitlist{background:#fff3c4}
-@media (max-width:860px){
- .side{flex:1 1 100%;flex-direction:row;flex-wrap:wrap;align-items:center;gap:14px;padding:16px}
- .nav{flex-direction:row;flex-wrap:wrap;order:3;flex:1 1 100%}
- .nav button{width:auto}
- .me{margin:0 0 0 auto;flex-direction:row;align-items:center;padding:8px 10px}
+.kind{display:inline-flex;font-size:12px;border-radius:99px;padding:2px 9px;background:var(--tint);border:1px solid var(--tint2);color:var(--g)}
+.kind.order{background:var(--g);border-color:var(--g);color:var(--lime)}.kind.waitlist{background:#fff;border:1px dashed var(--line);color:var(--mute)}
+@media (max-width:900px){
+ .top-nav .in{height:auto;flex-wrap:wrap;padding:12px 16px}
+ .nav{order:3;flex:1 1 100%}
  .me .who div{display:none}
- .main{padding:24px 16px 64px}
+ .main{padding:0 16px 64px}
 }
 </style>
 </head>
@@ -133,28 +142,29 @@ table.leads td.none{text-align:center;padding:28px}
 
 <!-- Sign in -->
 <div id="authView" class="auth-wrap" hidden>
+  <a class="logo" href="/"><svg width="36" height="36" viewBox="0 0 1024 1024" aria-hidden="true"><rect width="1024" height="1024" rx="200" fill="#9fe870"/><path d="M422 396V356a90 90 0 0 1 180 0v40" fill="none" stroke="#183300" stroke-width="44"/><path d="M290 392h444a22 22 0 0 1 22 24l-25 286a66 66 0 0 1-66 66H360a66 66 0 0 1-66-66L268 416a22 22 0 0 1 22-24z" fill="#183300"/></svg><span>Torque Labs</span></a>
   <div class="auth">
-    <a class="logo" href="/"><svg width="36" height="36" viewBox="0 0 1024 1024" aria-hidden="true"><rect width="1024" height="1024" rx="200" fill="#9fe870"/><path d="M422 396V356a90 90 0 0 1 180 0v40" fill="none" stroke="#183300" stroke-width="44"/><path d="M290 392h444a22 22 0 0 1 22 24l-25 286a66 66 0 0 1-66 66H360a66 66 0 0 1-66-66L268 416a22 22 0 0 1 22-24z" fill="#183300"/></svg>Torque Labs</a>
     <p class="eyebrow">Admin dashboard</p>
-    <h1 style="font-size:32px;margin:4px 0 20px">Sign in</h1>
+    <h1>Sign in</h1>
     <div id="authMsg"></div>
     <form id="authForm">
       <div class="field"><label for="aEmail">Email</label><input id="aEmail" type="email" required autocomplete="email"></div>
       <div class="field"><label for="aPass">Password</label><input id="aPass" type="password" required minlength="8" autocomplete="current-password"></div>
       <div style="display:flex;gap:10px;flex-wrap:wrap">
-        <button class="btn dark" type="submit">Sign in</button>
+        <button class="btn" type="submit">Sign in<i><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></i></button>
         <button class="btn ghost" type="button" id="signup">Create account</button>
       </div>
-      <button type="button" id="forgot" style="margin-top:12px;background:none;border:none;padding:8px 0;min-height:44px;color:var(--leaf);font:600 15px 'Instrument Sans',Arial,sans-serif;text-decoration:underline;cursor:pointer">Forgot password?</button>
+      <button type="button" id="forgot" class="linkbtn" style="margin-top:8px">Forgot password?</button>
     </form>
   </div>
 </div>
 
 <!-- New password -->
 <div id="resetView" class="auth-wrap" hidden>
+  <a class="logo" href="/"><svg width="36" height="36" viewBox="0 0 1024 1024" aria-hidden="true"><rect width="1024" height="1024" rx="200" fill="#9fe870"/><path d="M422 396V356a90 90 0 0 1 180 0v40" fill="none" stroke="#183300" stroke-width="44"/><path d="M290 392h444a22 22 0 0 1 22 24l-25 286a66 66 0 0 1-66 66H360a66 66 0 0 1-66-66L268 416a22 22 0 0 1 22-24z" fill="#183300"/></svg><span>Torque Labs</span></a>
   <div class="auth">
     <p class="eyebrow">Admin dashboard</p>
-    <h1 style="font-size:32px;margin:4px 0 20px">New password</h1>
+    <h1>New password</h1>
     <div id="resetMsg"></div>
     <form id="resetForm">
       <div class="field"><label for="rPass">New password</label><input id="rPass" type="password" required minlength="8" autocomplete="new-password"></div>
@@ -166,29 +176,29 @@ table.leads td.none{text-align:center;padding:28px}
 
 <!-- Not an admin -->
 <div id="noAdmin" class="auth-wrap" hidden>
+  <a class="logo" href="/"><svg width="36" height="36" viewBox="0 0 1024 1024" aria-hidden="true"><rect width="1024" height="1024" rx="200" fill="#9fe870"/><path d="M422 396V356a90 90 0 0 1 180 0v40" fill="none" stroke="#183300" stroke-width="44"/><path d="M290 392h444a22 22 0 0 1 22 24l-25 286a66 66 0 0 1-66 66H360a66 66 0 0 1-66-66L268 416a22 22 0 0 1 22-24z" fill="#183300"/></svg><span>Torque Labs</span></a>
   <div class="auth">
     <p class="eyebrow">Admin dashboard</p>
-    <h1 style="font-size:30px;margin:4px 0 12px">Almost there</h1>
+    <h1 style="margin-bottom:12px">Almost there</h1>
     <p style="margin:0 0 20px">You're signed in, but this account isn't an admin yet. Ask the site owner to give it access, then refresh this page.</p>
     <button class="btn ghost" type="button" id="out2">Sign out</button>
   </div>
 </div>
 
 <!-- Dashboard -->
-<div id="app" class="shell" hidden>
-  <aside class="side">
-    <a class="logo" href="/" target="_blank" rel="noopener" aria-label="Open the live site"><svg width="36" height="36" viewBox="0 0 1024 1024" aria-hidden="true"><rect width="1024" height="1024" rx="200" fill="#9fe870"/><path d="M422 396V356a90 90 0 0 1 180 0v40" fill="none" stroke="#183300" stroke-width="44"/><path d="M290 392h444a22 22 0 0 1 22 24l-25 286a66 66 0 0 1-66 66H360a66 66 0 0 1-66-66L268 416a22 22 0 0 1 22-24z" fill="#183300"/></svg>Torque Labs</a>
+<div id="app" hidden>
+  <header class="top-nav"><div class="in">
+    <a class="logo" href="/" target="_blank" rel="noopener" aria-label="Open the live site"><svg width="36" height="36" viewBox="0 0 1024 1024" aria-hidden="true"><rect width="1024" height="1024" rx="200" fill="#9fe870"/><path d="M422 396V356a90 90 0 0 1 180 0v40" fill="none" stroke="#183300" stroke-width="44"/><path d="M290 392h444a22 22 0 0 1 22 24l-25 286a66 66 0 0 1-66 66H360a66 66 0 0 1-66-66L268 416a22 22 0 0 1 22-24z" fill="#183300"/></svg><span>Torque Labs<small>Admin</small></span></a>
     <nav class="nav" aria-label="Dashboard">
       <button type="button" data-view="overview" aria-current="page"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/></svg>Overview</button>
       <button type="button" data-view="resources"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg>Resources<span class="count" id="nRes"></span></button>
       <button type="button" data-view="audience"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M16 4a4 4 0 0 1 0 8M22 21a7 7 0 0 0-5-6.7"/></svg>Audience<span class="count" id="nAud"></span></button>
     </nav>
     <div class="me">
-      <div class="who"><span class="avatar" id="meInit">?</span><div style="min-width:0"><b id="meName"></b><small id="meEmail"></small></div></div>
-      <button class="btn" type="button" id="out">Sign out</button>
+      <div class="who"><div><b id="meName"></b><small id="meEmail"></small></div><span class="avatar" id="meInit">?</span></div>
+      <button class="btn ghost" type="button" id="out">Sign out</button>
     </div>
-  </aside>
-
+  </div></header>
   <main class="main">
     <!-- Overview -->
     <section id="v-overview">
@@ -267,13 +277,13 @@ table.leads td.none{text-align:center;padding:28px}
           </div>
           <div class="field"><label class="check"><input id="fPub" type="checkbox" checked> Show on the website</label></div>
           <div style="display:flex;gap:10px;flex-wrap:wrap">
-            <button class="btn lime" type="submit" id="save">Save resource</button>
+            <button class="btn" type="submit" id="save">Save resource</button>
             <button class="btn ghost" type="button" id="cancel" hidden>Cancel edit</button>
           </div>
         </form>
         <div class="list panel">
           <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:14px">
-            <h2>All resources <small id="total" style="font:500 15px 'Instrument Sans',Arial,sans-serif;color:var(--mute)"></small></h2>
+            <h2>All resources <small id="total" style="font-size:15px;color:var(--mute);font-family:Outfit,sans-serif;letter-spacing:0"></small></h2>
             <div style="flex:0 1 240px"><label for="filter" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Search resources</label><input id="filter" type="text" placeholder="Search"></div>
           </div>
           <div id="items"></div>
