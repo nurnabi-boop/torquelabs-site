@@ -239,6 +239,30 @@ button.who[aria-expanded="false"] .chev{transform:rotate(180deg)}
 .dd select{position:absolute;opacity:0;pointer-events:none;width:1px;height:1px;min-height:0;padding:0;border:0}
 .dd.combo input{padding-right:40px}
 .dd.combo .dd-caret{position:absolute;right:14px;top:15px;pointer-events:none}
+.guidebox{background:var(--tint);border:1px solid var(--tint2);border-radius:14px;padding:14px;animation:fadeup .3s var(--ease) both}
+.guidebox .filebox{background:#fff}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.tblp .thead{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;justify-content:space-between;margin-bottom:14px}
+.tblp .thead h2 small{font-size:15px;color:var(--mute);font-family:Outfit,sans-serif;letter-spacing:0}
+.tblp .srch{flex:0 1 260px}
+table.rt .acts{display:flex;gap:6px;justify-content:flex-end;flex-wrap:nowrap}
+table.rt td.st{white-space:nowrap}
+#resMsg:empty{display:none}#resMsg{margin-bottom:16px}
+.drawer-bg{position:fixed;inset:0;background:rgba(14,26,7,.34);backdrop-filter:blur(2px);opacity:0;visibility:hidden;transition:opacity .3s var(--ease),visibility 0s .3s;z-index:80}
+.drawer-bg.open{opacity:1;visibility:visible;transition:opacity .3s var(--ease)}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(600px,100%);background:#fff;z-index:90;display:flex;flex-direction:column;box-shadow:-30px 0 60px -30px #16330066;border-left:1px solid var(--line);transform:translateX(104%);visibility:hidden;transition:transform .42s var(--ease),visibility 0s .42s}
+.drawer.open{transform:none;visibility:visible;transition:transform .42s var(--ease)}
+.drawer .dhead{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:20px 28px;border-bottom:1px solid var(--line)}
+.drawer .dhead h2{margin:0}
+.drawer .x{all:unset;cursor:pointer;width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;color:var(--ink);transition:background .25s}
+.drawer .x:hover{background:var(--soft)}.drawer .x:focus-visible{outline:2px solid var(--g3)}
+.drawer .dbody{flex:1;overflow-y:auto;padding:24px 28px 40px;overscroll-behavior:contain}
+body.drawer-on{overflow:hidden}
+.bad{display:inline-flex;margin-left:8px;font-size:11px;border-radius:99px;padding:1px 8px;background:#fdf1ee;border:1px solid #efc9c0;color:var(--danger);white-space:nowrap;vertical-align:1px}
+.astats{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media (max-width:1100px){.astats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:520px){.astats{grid-template-columns:minmax(0,1fr)}}
+.stat.warn .v{color:var(--danger)}
 </style>
 </head>
 <body>
@@ -298,7 +322,7 @@ button.who[aria-expanded="false"] .chev{transform:rotate(180deg)}
       <button type="button" data-view="audience"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M16 4a4 4 0 0 1 0 8M22 21a7 7 0 0 0-5-6.7"/></svg>Audience<span class="count" id="nAud"></span></button>
     </nav>
     <div class="me">
-      <button class="who" type="button" id="meBtn" aria-haspopup="menu" aria-expanded="false" aria-controls="meMenu"><div><b id="meName"></b><small id="meEmail"></small></div><span class="avatar" id="meInit">?</span><svg class="chev" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 15 6-6 6 6"/></svg></button>
+      <button class="who" type="button" id="meBtn" aria-haspopup="menu" aria-expanded="false" aria-controls="meMenu"><div><b id="meName"></b><small>Administrator</small></div><svg class="chev" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 15 6-6 6 6"/></svg></button>
       <div class="memenu" id="meMenu" role="menu" hidden>
         <a role="menuitem" href="/" target="_blank" rel="noopener">Open the website</a>
         <button role="menuitem" type="button" id="out">Sign out</button>
@@ -339,15 +363,73 @@ button.who[aria-expanded="false"] .chev{transform:rotate(180deg)}
 
     <!-- Resources -->
     <section id="v-resources" hidden>
-      <div class="top"><div><p class="eyebrow">Library</p><h1>Resources</h1></div></div>
-      <div class="layout">
-        <form class="form panel" id="rForm" novalidate>
-          <h2 id="formTitle" style="margin-bottom:18px">Add a resource</h2>
+      <div class="top">
+        <div><p class="eyebrow">Library</p><h1>Resources</h1></div>
+        <button class="btn lime" type="button" id="addRes"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Add a resource</button>
+      </div>
+      <div id="resMsg"></div>
+      <div class="panel chartp">
+        <div class="head">
+          <div><h2>Downloads, last 30 days</h2><p class="sub" style="margin:0">Every download counts, also repeat downloads by the same person</p></div>
+          <div class="sum"><div><b id="rc30">0</b>In 30 days</div><div><b id="rcBest">0</b><span id="rcBestD">Best day</span></div><div><b id="rcAvg">0</b>Per day on average</div></div>
+        </div>
+        <div class="chart" id="rChart" role="img" aria-label="Downloads per day for the last 30 days"></div>
+      </div>
+      <div class="panel tblp">
+        <div class="thead">
+          <div><h2>Your resources <small id="total"></small></h2><p class="sub" style="margin:0">Live ones first, hidden ones after. Hide takes one off the website straight away.</p></div>
+          <div class="srch"><label for="filter" class="sr">Search resources</label><input id="filter" type="text" placeholder="Search"></div>
+        </div>
+        <div style="overflow-x:auto"><table class="rt"><thead><tr><th>Resource</th><th>Type</th><th>Price</th><th>Downloads</th><th>Last downloaded</th><th>Status</th><th><span class="sr">Actions</span></th></tr></thead><tbody id="items"></tbody></table></div>
+      </div>
+    </section>
+
+    <!-- Audience -->
+    <section id="v-audience" hidden>
+      <div class="top">
+        <div><p class="eyebrow" id="leadSummary">Everyone who gave their details</p><h1>Audience</h1></div>
+        <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center">
+          <label class="check" style="margin:0;font-size:14px"><input type="checkbox" id="uniqueOnly" checked> One row per email</label>
+          <button class="btn lime" type="button" id="exportCsv">Download CSV</button>
+        </div>
+      </div>
+      <div class="stats astats">
+        <div class="stat hero"><span class="k">Total people</span><span class="v" id="aPeople">0</span><span class="s">Unique emails, each person counted once</span></div>
+        <div class="stat"><span class="k">Total downloads</span><span class="v" id="aDl">0</span><span class="s">Every download, also repeats</span></div>
+        <div class="stat"><span class="k">New this week</span><span class="v" id="aWeek">0</span><span class="s">People who came for the first time in 7 days</span></div>
+        <div class="stat"><span class="k">Wrong emails</span><span class="v" id="aBad">0</span><span class="s">People whose email looks mistyped or fake</span></div>
+      </div>
+      <div class="panel" style="overflow-x:auto">
+        <div class="filters">
+          <div><label for="aq">Search</label><input id="aq" type="text" placeholder="Name or email"></div>
+          <div><label for="ak">Type</label><select id="ak"><option value="">Everything</option><option value="download">Downloads</option><option value="order">Order requests</option><option value="waitlist">Waiting list</option></select></div>
+          <div><label for="ar">Resource</label><select id="ar"><option value="">All resources</option></select></div>
+          <div><label for="ad">When</label><select id="ad"><option value="">Any time</option><option value="1">Today</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option></select></div>
+        </div>
+        <p class="countline" id="countLine"></p>
+        <table class="leads"><thead><tr><th>Name</th><th>Email</th><th id="resCol">Last resource</th><th>Type</th><th id="countCol">Downloads</th><th id="firstCol">First seen</th><th id="dateCol">Last seen</th></tr></thead><tbody id="leadRows"></tbody></table>
+      </div>
+    </section>
+  </main>
+</div>
+
+
+<div class="drawer-bg" id="drawerBg"></div>
+<aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="formTitle" inert>
+  <div class="dhead"><h2 id="formTitle">Add a resource</h2><button class="x" type="button" id="drawerX" aria-label="Close"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <div class="dbody">
+        <form class="form" id="rForm" novalidate>
           <div id="formMsg"></div>
           <div class="field"><label for="fTitle">Title</label><input id="fTitle" type="text" required maxlength="120" placeholder="Facebook shop starter kit"><div class="hint">The link is made from the title, like torquelabs.app/#p-clean-your-pc</div></div>
           <div class="row">
             <div class="field"><label for="fCat">Category</label><input id="fCat" type="text" autocomplete="off" required maxlength="40" placeholder="Pick one or type a new one"><datalist id="catList"></datalist></div>
             <div class="field" style="flex:0 1 120px"><label for="fSort">Order</label><input id="fSort" type="number" value="0" step="1"><div class="hint">Lower shows first</div></div>
+          </div>
+          <div class="field guidebox" id="boxGuide" hidden>
+            <span class="lbl">Instructions PDF <em style="font-style:normal;color:var(--mute)">(optional, software only)</em></span>
+            <div class="filebox"><span id="guideName">No PDF yet</span><button class="btn ghost" type="button" id="pickGuide">Choose PDF</button><button class="btn ghost" type="button" id="clearGuide" hidden>Remove</button></div>
+            <input id="fGuide" type="file" accept="application/pdf,.pdf" hidden>
+            <div class="hint">After someone downloads this software, a small window offers this PDF so they know how to install and use it.</div>
           </div>
           <div class="field"><label for="fSum">Short description</label><textarea class="short" id="fSum" maxlength="400" placeholder="One or two lines on what people get."></textarea></div>
           <div class="field"><label for="fTags">Labels</label><input id="fTags" type="text" placeholder="Bangla, Chrome extension"><div class="hint">Small labels on the card. Separate them with commas.</div></div>
@@ -396,42 +478,11 @@ button.who[aria-expanded="false"] .chev{transform:rotate(180deg)}
           <div class="field"><label class="check"><input id="fPub" type="checkbox" checked> Show on the website</label></div>
           <div style="display:flex;gap:10px;flex-wrap:wrap">
             <button class="btn" type="submit" id="save">Save resource</button>
-            <button class="btn ghost" type="button" id="cancel" hidden>Cancel edit</button>
+            <button class="btn ghost" type="button" id="cancel">Cancel</button>
           </div>
         </form>
-        <div class="list panel">
-          <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:14px">
-            <h2>All resources <small id="total" style="font-size:15px;color:var(--mute);font-family:Outfit,sans-serif;letter-spacing:0"></small></h2>
-            <div style="flex:0 1 240px"><label for="filter" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Search resources</label><input id="filter" type="text" placeholder="Search"></div>
-          </div>
-          <div id="items"></div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Audience -->
-    <section id="v-audience" hidden>
-      <div class="top">
-        <div><p class="eyebrow" id="leadSummary">Everyone who gave their details</p><h1>Audience</h1></div>
-        <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center">
-          <label class="check" style="margin:0;font-size:14px"><input type="checkbox" id="uniqueOnly" checked> One row per email</label>
-          <button class="btn lime" type="button" id="exportCsv">Download CSV</button>
-        </div>
-      </div>
-      <div class="panel" style="overflow-x:auto">
-        <div class="filters">
-          <div><label for="aq">Search</label><input id="aq" type="text" placeholder="Name or email"></div>
-          <div><label for="ak">Type</label><select id="ak"><option value="">Everything</option><option value="download">Downloads</option><option value="order">Order requests</option><option value="waitlist">Waiting list</option></select></div>
-          <div><label for="ar">Resource</label><select id="ar"><option value="">All resources</option></select></div>
-          <div><label for="ad">When</label><select id="ad"><option value="">Any time</option><option value="1">Today</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option></select></div>
-        </div>
-        <p class="countline" id="countLine"></p>
-        <table class="leads"><thead><tr><th>Name</th><th>Email</th><th id="resCol">Last resource</th><th>Type</th><th id="countCol">Times</th><th id="dateCol">Last seen</th></tr></thead><tbody id="leadRows"></tbody></table>
-      </div>
-    </section>
-  </main>
-</div>
-
+  </div>
+</aside>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="/a/tl-config.js"></script>
 <script>
@@ -441,11 +492,22 @@ button.who[aria-expanded="false"] .chev{transform:rotate(180deg)}
   var $ = function (id) { return document.getElementById(id); };
   var DEFAULT_CATS = ["Software", "Ebooks", "Prompts", "Templates", "Guides"];
   var KIND = { download: "Download", order: "Order request", waitlist: "Waiting list" };
-  var rows = [], content = {}, leads = [], editing = null, newImg = null, keepImg = null, newFile = null, keepFile = null;
+  var rows = [], content = {}, leads = [], editing = null, newImg = null, keepImg = null, newFile = null, keepFile = null, newGuide = null, keepGuide = null;
   var recovering = /type=recovery/.test(location.hash);
 
   function show(view) { ["authView", "resetView", "noAdmin", "app"].forEach(function (v) { $(v).hidden = v !== view; }); }
   function note(box, text, ok) { $(box).textContent = ""; if (!text) return; var d = document.createElement("div"); d.className = "msg " + (ok ? "ok" : "err"); d.textContent = text; $(box).appendChild(d); }
+  var EM_TYPO={"gmai.com":"gmail.com","gmali.com":"gmail.com","gmial.com":"gmail.com","gamil.com":"gmail.com","gnail.com":"gmail.com","gmal.com":"gmail.com","gmil.com":"gmail.com","gmaill.com":"gmail.com","gmaul.com":"gmail.com","gmeil.com":"gmail.com","gmsil.com":"gmail.com","gimail.com":"gmail.com","gemail.com":"gmail.com","gmailcom":"gmail.com","gmal.co":"gmail.com","yaho.com":"yahoo.com","yahooo.com":"yahoo.com","yhoo.com":"yahoo.com","yahho.com":"yahoo.com","yaoo.com":"yahoo.com","yhaoo.com":"yahoo.com","hotmial.com":"hotmail.com","hotmal.com":"hotmail.com","hotmai.com":"hotmail.com","homail.com":"hotmail.com","hotnail.com":"hotmail.com","hotmil.com":"hotmail.com","hotamil.com":"hotmail.com","htmail.com":"hotmail.com","outlok.com":"outlook.com","outllok.com":"outlook.com","oulook.com":"outlook.com","outook.com":"outlook.com","otlook.com":"outlook.com","outlool.com":"outlook.com","iclod.com":"icloud.com","icoud.com":"icloud.com","icluod.com":"icloud.com","iclould.com":"icloud.com","icloud.co":"icloud.com","yahoo.co":"yahoo.com","hotmail.co":"hotmail.com","outlook.co":"outlook.com"},EM_TLD={"con":"com","cmo":"com","ocm":"com","xom":"com","vom":"com","cpm":"com","comm":"com","coom":"com","cim":"com","cpom":"com","comn":"com","ckm":"com"},EM_CC="ac ad ae af ag ai al am ao aq ar as at au aw ax az ba bb bd be bf bg bh bi bj bm bn bo br bs bt bw by bz ca cc cd cf cg ch ci ck cl cm cn co cr cu cv cw cx cy cz de dj dk dm do dz ec ee eg er es et eu fi fj fk fm fo fr ga gb gd ge gf gg gh gi gl gm gn gp gq gr gs gt gu gw gy hk hm hn hr ht hu id ie il im in io iq ir is it je jm jo jp ke kg kh ki km kn kp kr kw ky kz la lb lc li lk lr ls lt lu lv ly ma mc md me mg mh mk ml mm mn mo mp mq mr ms mt mu mv mw mx my mz na nc ne nf ng ni nl no np nr nu nz om pa pe pf pg ph pk pl pm pn pr ps pt pw py qa re ro rs ru rw sa sb sc sd se sg sh si sk sl sm sn so sr ss st su sv sx sy sz tc td tf tg th tj tk tl tm tn to tr tt tv tw tz ua ug uk us uy uz va vc ve vg vi vn vu wf ws ye yt za zm zw",EM_JD=" example.com example.org example.net test.com mailinator.com yopmail.com guerrillamail.com sharklasers.com 10minutemail.com tempmail.com tempmail.net temp-mail.org trashmail.com getnada.com maildrop.cc dispostable.com throwawaymail.com fakeinbox.com mintemail.com mohmal.com emailondeck.com burnermail.io ",EM_JL=" test testing asdf asdfg asdfgh qwerty fake noemail nomail none null abc abcd xyz example ";
+  function emailIssue(m){var e=String(m||'').trim().toLowerCase();
+   if(!/^[a-z0-9._%+-]+@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/.test(e)||/\.\./.test(e)||/^\./.test(e)||/\.@/.test(e)||/@-/.test(e)||/-\./.test(e))return{bad:1};
+   var loc=e.split('@')[0],dom=e.split('@')[1],tld=dom.replace(/^.*\./,'');
+   if(EM_TYPO[dom])return{fix:loc+'@'+EM_TYPO[dom]};
+   if(/^gmail\./.test(dom)&&dom!=='gmail.com')return{fix:loc+'@gmail.com'};
+   if(EM_TLD[tld])return{fix:loc+'@'+dom.slice(0,dom.length-tld.length)+EM_TLD[tld]};
+   if(tld.length===2&&EM_CC.indexOf(tld)===-1)return{bad:1};
+   if(EM_JD.indexOf(' '+dom+' ')!==-1||EM_JL.indexOf(' '+loc+' ')!==-1)return{bad:1};
+   if((dom==='gmail.com'||dom==='googlemail.com')&&!/^[a-z0-9]{6,30}$/.test(loc.split('+')[0].replace(/\./g,'')))return{bad:1};
+   return null}
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
   function initials(s) { return (s || "?").trim().split(/\s+/).slice(0, 2).map(function (w) { return w[0]; }).join("").toUpperCase(); }
   function ago(d) {
@@ -468,7 +530,7 @@ button.who[aria-expanded="false"] .chev{transform:rotate(180deg)}
     if (!r.data) return show("noAdmin");
     var me = await sb.from("admins").select("display_name").eq("user_id", s.user.id).maybeSingle();
     var name = (me.data && me.data.display_name) || s.user.email.split("@")[0];
-    $("meName").textContent = name; $("meEmail").textContent = s.user.email; $("meInit").textContent = initials(name);
+    $("meName").textContent = name;
     var h = new Date().getHours();
     $("greet").textContent = (h < 12 ? "Good morning, " : h < 18 ? "Good afternoon, " : "Good evening, ") + name.split(" ")[0];
     $("today").textContent = new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
@@ -485,7 +547,7 @@ button.who[aria-expanded="false"] .chev{transform:rotate(180deg)}
     window.scrollTo(0, 0);
   }
   document.querySelectorAll(".nav button").forEach(function (b) { b.onclick = function () { setView(b.dataset.view); }; });
-  $("quickAdd").onclick = function () { resetForm(); setView("resources"); setTimeout(function () { $("fTitle").focus(); }, 50); };
+  $("quickAdd").onclick = function () { setView("resources"); openAdd(); };
 
   // Auth
   var back = location.origin + "/admin/";
@@ -556,7 +618,7 @@ button.who[aria-expanded="false"] .chev{transform:rotate(180deg)}
     var mid = new Date(); mid.setHours(0, 0, 0, 0);
     var today = {}; leads.forEach(function (l) { if (new Date(l.created_at) >= mid) today[l.email.toLowerCase()] = 1; });
     $("sToday").textContent = Object.keys(today).length.toLocaleString("en-US");
-    renderChart(); renderResTable();
+    renderChart(); renderResTable(); renderChart({ box: "rChart", t: "rc30", b: "rcBest", bd: "rcBestD", a: "rcAvg" }, "download"); renderList();
 
     var feed = $("recentList"); feed.textContent = "";
     if (!leads.length) { var li = el("li"); var n = el("div", "none", "Nobody yet."); n.style.flex = "1"; li.appendChild(n); feed.appendChild(li); }
@@ -573,7 +635,7 @@ button.who[aria-expanded="false"] .chev{transform:rotate(180deg)}
   // Resources
   async function load() {
     var r = await sb.from("resources").select("*").order("sort_order").order("created_at", { ascending: false });
-    if (r.error) return note("formMsg", "Could not load resources: " + r.error.message);
+    if (r.error) return note("resMsg", "Could not load resources: " + r.error.message);
     rows = r.data || [];
     var c = await sb.from("resource_content").select("*");
     content = {}; (c.data || []).forEach(function (x) { content[x.resource_id] = x; });
@@ -584,29 +646,31 @@ button.who[aria-expanded="false"] .chev{transform:rotate(180deg)}
     renderList(); renderOverview();
   }
   function renderList() {
-    var q = $("filter").value.trim().toLowerCase(), box = $("items"); box.textContent = "";
-    var list = rows.filter(function (p) { return !q || (p.title + " " + p.category + " " + p.summary).toLowerCase().indexOf(q) !== -1; });
-    $("total").textContent = "(" + rows.length + ")";
-    if (!list.length) { box.appendChild(el("div", "none", rows.length ? "Nothing matches that search." : "No resources yet. Add your first one with the form.")); return; }
+    var q = $("filter").value.trim().toLowerCase(), body = $("items"); body.textContent = "";
+    var last = {}; leads.forEach(function (l) { if (l.resource_id && (!last[l.resource_id] || l.created_at > last[l.resource_id])) last[l.resource_id] = l.created_at; });
+    var live = rows.filter(function (p) { return p.published; }).length;
+    $("total").textContent = rows.length + " in total, " + live + " live";
+    var list = rows.slice().sort(function (a, b) { return (b.published - a.published) || ((a.sort_order || 0) - (b.sort_order || 0)) || ((b.download_count || 0) - (a.download_count || 0)); })
+      .filter(function (p) { return !q || (p.title + " " + p.category + " " + (p.summary || "")).toLowerCase().indexOf(q) !== -1; });
+    if (!list.length) { var tr0 = el("tr"), td0 = el("td", "none", rows.length ? "Nothing matches that search." : "No resources yet. Press Add a resource to add your first one."); td0.colSpan = 7; tr0.appendChild(td0); body.appendChild(tr0); return; }
     list.forEach(function (p) {
-      var it = el("div", "item");
-      var th; if (p.image_url) { th = el("img", "thumb"); th.src = p.image_url; th.alt = ""; } else th = el("div", "thumb", p.category);
-      var meta = el("div", "meta"); meta.appendChild(el("h3", "", p.title));
-      var sm = el("small");
-      sm.appendChild(el("span", "tag " + (p.published ? "on" : "off"), p.published ? "Live" : "Hidden"));
-      var m = money(p); if (m) sm.appendChild(el("span", "tag " + (p.price_type === "paid" ? "paid" : "off"), m));
-      sm.appendChild(document.createTextNode(p.category + " · " + ({ link: "Link", file: "File", text: "Text", none: "Coming soon" })[p.delivery] + " · " + (p.download_count || 0) + " downloads · "));
-      var lk = el("a", "", "/#p-" + p.slug); lk.href = "/#p-" + p.slug; lk.target = "_blank"; lk.rel = "noopener"; sm.appendChild(lk);
-      meta.appendChild(sm);
-      var acts = el("div", "acts");
+      var tr = el("tr", p.published ? "" : "is-hidden");
+      var td = el("td"), rn = el("div", "rn"), th;
+      if (p.image_url) { th = el("img", "thumb"); th.src = p.image_url; th.alt = ""; } else th = el("div", "thumb", p.category);
+      var nm = el("div"); nm.appendChild(el("b", "", p.title));
+      var sm = el("small", "", p.category + " · "); var lk = el("a", "", "View on site"); lk.href = "/#p-" + p.slug; lk.target = "_blank"; lk.rel = "noopener"; sm.appendChild(lk); nm.appendChild(sm);
+      rn.appendChild(th); rn.appendChild(nm); td.appendChild(rn); tr.appendChild(td);
+      tr.appendChild(el("td", "", ({ link: "Link", file: "File", text: "Text", none: "Coming soon" })[p.delivery] || ""));
+      tr.appendChild(el("td", "n", money(p) || "Free"));
+      tr.appendChild(el("td", "n", (p.download_count || 0).toLocaleString("en-US")));
+      tr.appendChild(el("td", "n", last[p.id] ? ago(last[p.id]) : "Never"));
+      var st = el("td", "st"); st.appendChild(el("span", "tag " + (p.published ? "on" : "off"), p.published ? "Live" : "Hidden")); tr.appendChild(st);
+      var at = el("td"), acts = el("div", "acts");
+      var tg = el("button", "btn ghost", p.published ? "Hide" : "Show"); tg.type = "button"; tg.title = p.published ? "Take it off the website" : "Put it back on the website"; tg.onclick = function () { toggleLive(p, tg); };
       var ed = el("button", "btn ghost", "Edit"); ed.type = "button"; ed.onclick = function () { startEdit(p); };
       var del = el("button", "btn danger", "Delete"); del.type = "button"; del.onclick = function () { remove(p); };
-      var tg = el("button", "btn ghost", p.published ? "Hide" : "Show"); tg.type = "button";
-      tg.title = p.published ? "Take it off the website" : "Put it back on the website";
-      tg.onclick = function () { toggleLive(p, tg); };
-      if (!p.published) it.classList.add("is-hidden");
-      acts.appendChild(tg); acts.appendChild(ed); acts.appendChild(del);
-      it.appendChild(th); it.appendChild(meta); it.appendChild(acts); box.appendChild(it);
+      acts.appendChild(tg); acts.appendChild(ed); acts.appendChild(del); at.appendChild(acts); tr.appendChild(at);
+      body.appendChild(tr);
     });
   }
   $("filter").oninput = renderList;
@@ -646,24 +710,56 @@ button.who[aria-expanded="false"] .chev{transform:rotate(180deg)}
     newFile = f; $("fileName").textContent = f.name + " (" + Math.ceil(f.size / 1024).toLocaleString("en-US") + " KB)"; note("formMsg");
   };
 
+  function isSoftware() { return $("fCat").value.trim().toLowerCase() === "software"; }
+  function syncGuide() {
+    $("boxGuide").hidden = !isSoftware();
+    $("guideName").textContent = newGuide ? newGuide.name + " (" + Math.ceil(newGuide.size / 1024).toLocaleString("en-US") + " KB)" : keepGuide ? keepGuide.name : "No PDF yet";
+    $("clearGuide").hidden = !(newGuide || keepGuide);
+  }
+  $("fCat").addEventListener("input", syncGuide); $("fCat").addEventListener("change", syncGuide);
+  $("pickGuide").onclick = function () { $("fGuide").click(); };
+  $("fGuide").onchange = function (e) {
+    var f = e.target.files[0]; if (!f) return;
+    if (!/\.pdf$/i.test(f.name) && f.type !== "application/pdf") { note("formMsg", "The instructions need to be a PDF."); return; }
+    if (f.size > 20 * 1024 * 1024) { note("formMsg", "That PDF is over 20 MB. Please use a smaller one."); return; }
+    newGuide = f; e.target.value = ""; syncGuide(); note("formMsg");
+  };
+  $("clearGuide").onclick = function () { newGuide = null; keepGuide = null; syncGuide(); };
+
+  var lastFocus = null;
+  function openDrawer() {
+    lastFocus = document.activeElement; var d = $("drawer");
+    d.removeAttribute("inert"); d.classList.add("open"); $("drawerBg").classList.add("open"); document.body.classList.add("drawer-on");
+    d.querySelector(".dbody").scrollTop = 0; setTimeout(function () { $("fTitle").focus(); }, 80);
+  }
+  function closeDrawer() {
+    var d = $("drawer"); if (!d.classList.contains("open")) return;
+    d.classList.remove("open"); $("drawerBg").classList.remove("open"); d.setAttribute("inert", ""); document.body.classList.remove("drawer-on");
+    if (openDD) openDD.close(); if (lastFocus && lastFocus.focus) lastFocus.focus();
+  }
+  function openAdd() { resetForm(); note("formMsg"); openDrawer(); }
+  $("addRes").onclick = openAdd;
+  $("drawerX").onclick = closeDrawer; $("drawerBg").onclick = closeDrawer;
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && $("drawer").classList.contains("open") && !(openDD)) closeDrawer(); });
+
   function resetForm() {
-    editing = null; newImg = null; keepImg = null; newFile = null; keepFile = null;
+    editing = null; newImg = null; keepImg = null; newFile = null; keepFile = null; newGuide = null; keepGuide = null;
     $("rForm").reset(); $("fSort").value = 0; $("fPub").checked = true; setRadio("del", "link"); setRadio("price", "free");
-    $("fileName").textContent = "No file yet"; setPreview(null); syncBoxes();
-    $("formTitle").textContent = "Add a resource"; $("cancel").hidden = true;
+    $("fileName").textContent = "No file yet"; setPreview(null); syncBoxes(); syncGuide();
+    $("formTitle").textContent = "Add a resource";
   }
   function startEdit(p) {
     var c = content[p.id] || {};
     editing = p; newImg = null; keepImg = p.image_url; newFile = null; keepFile = c.file_path ? { path: c.file_path, name: c.file_name } : null;
+    newGuide = null; keepGuide = c.guide_path ? { path: c.guide_path, name: c.guide_name || "Instructions.pdf" } : null;
     $("fTitle").value = p.title; $("fCat").value = p.category; $("fSort").value = p.sort_order; $("fSum").value = p.summary || "";
     $("fTags").value = (p.tags || []).join(", "); setRadio("del", p.delivery); setRadio("price", p.price_type);
     $("fPrice").value = p.price != null ? p.price : ""; $("fCur").value = p.currency || "BDT"; $("fBtn").value = p.button_label || "";
     $("fLink").value = c.link_url || ""; $("fBody").value = c.body || ""; $("fileName").textContent = c.file_name || "No file yet";
-    $("fPub").checked = p.published; setPreview(p.image_url); syncBoxes();
-    $("formTitle").textContent = "Edit resource"; $("cancel").hidden = false; note("formMsg");
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    $("fPub").checked = p.published; setPreview(p.image_url); syncBoxes(); syncGuide();
+    $("formTitle").textContent = "Edit " + p.title; note("formMsg"); openDrawer();
   }
-  $("cancel").onclick = function () { resetForm(); note("formMsg"); };
+  $("cancel").onclick = function () { closeDrawer(); };
 
   function pathFrom(url, bucket) {
     var marker = "/object/public/" + bucket + "/";
@@ -700,6 +796,15 @@ button.who[aria-expanded="false"] .chev{transform:rotate(180deg)}
         if (fu.error) throw fu.error; uploaded.push(["resource-files", fp]);
         filePath = fp; fileName = newFile.name;
       }
+      var sw = cat.toLowerCase() === "software", oldGuide = editing && content[editing.id] ? content[editing.id].guide_path : null;
+      var guidePath = sw && keepGuide ? keepGuide.path : null, guideName = sw && keepGuide ? keepGuide.name : null;
+      if (sw && newGuide) {
+        var gsafe = newGuide.name.replace(/[^A-Za-z0-9._-]+/g, "-").replace(/^-+|-+$/g, "") || "instructions.pdf";
+        var gp = uuid() + "/" + gsafe;
+        var gu = await sb.storage.from("resource-files").upload(gp, newGuide, { contentType: "application/pdf", upsert: false });
+        if (gu.error) throw gu.error; uploaded.push(["resource-files", gp]);
+        guidePath = gp; guideName = newGuide.name;
+      }
       var data = {
         title: title, category: cat, summary: $("fSum").value.trim(),
         tags: $("fTags").value.split(",").map(function (t) { return t.trim(); }).filter(Boolean).slice(0, 6),
@@ -708,14 +813,15 @@ button.who[aria-expanded="false"] .chev{transform:rotate(180deg)}
       };
       var r = editing ? await sb.from("resources").update(data).eq("id", editing.id).select().single() : await sb.from("resources").insert(data).select().single();
       if (r.error) throw r.error;
-      var cdata = { resource_id: r.data.id, link_url: d === "link" ? link : null, file_path: d === "file" ? filePath : null, file_name: d === "file" ? fileName : null, body: d === "text" ? body : null };
+      var cdata = { resource_id: r.data.id, link_url: d === "link" ? link : null, file_path: d === "file" ? filePath : null, file_name: d === "file" ? fileName : null, body: d === "text" ? body : null, guide_path: guidePath, guide_name: guideName };
       var cr = await sb.from("resource_content").upsert(cdata);
       if (cr.error) throw cr.error;
       uploaded = [];
       if (oldImg && oldImg !== imageUrl) { var op = pathFrom(oldImg, "resource-images"); if (op) sb.storage.from("resource-images").remove([op]); }
       if (oldFile && oldFile !== cdata.file_path) sb.storage.from("resource-files").remove([oldFile]);
-      note("formMsg", editing ? "Resource updated." : "Resource saved." + (data.published ? " It's on the website now." : " It's hidden for now."), true);
-      resetForm(); load();
+      if (oldGuide && oldGuide !== cdata.guide_path) sb.storage.from("resource-files").remove([oldGuide]);
+      note("resMsg", (editing ? '"' + data.title + '" is updated.' : '"' + data.title + '" is saved.') + (data.published ? " It's on the website now." : " It's hidden for now."), true);
+      closeDrawer(); resetForm(); load();
     } catch (err) {
       uploaded.forEach(function (u) { sb.storage.from(u[0]).remove([u[1]]); });
       note("formMsg", "Could not save: " + (err.message || err));
@@ -726,8 +832,8 @@ button.who[aria-expanded="false"] .chev{transform:rotate(180deg)}
     var on = !p.published; b.disabled = true; b.textContent = on ? "Showing…" : "Hiding…";
     var r = await sb.from("resources").update({ published: on }).eq("id", p.id).select().single();
     b.disabled = false;
-    if (r.error) { b.textContent = p.published ? "Hide" : "Show"; return note("formMsg", "Could not change it: " + r.error.message); }
-    note("formMsg", '"' + p.title + '" ' + (on ? "is back on the website." : "is hidden from the website."), true);
+    if (r.error) { b.textContent = p.published ? "Hide" : "Show"; return note("resMsg", "Could not change it: " + r.error.message); }
+    note("resMsg", '"' + p.title + '" ' + (on ? "is back on the website." : "is hidden from the website."), true);
     if (editing && editing.id === p.id) $("fPub").checked = on;
     load();
   }
@@ -736,25 +842,27 @@ button.who[aria-expanded="false"] .chev{transform:rotate(180deg)}
     if (!confirm('Delete "' + p.title + '"? It leaves the website and can\'t be undone. The people who downloaded it stay in your Audience.')) return;
     var c = content[p.id] || {};
     var r = await sb.from("resources").delete().eq("id", p.id);
-    if (r.error) return note("formMsg", "Could not delete: " + r.error.message);
+    if (r.error) return note("resMsg", "Could not delete: " + r.error.message);
     var op = pathFrom(p.image_url, "resource-images"); if (op) sb.storage.from("resource-images").remove([op]);
     if (c.file_path) sb.storage.from("resource-files").remove([c.file_path]);
+    if (c.guide_path) sb.storage.from("resource-files").remove([c.guide_path]);
     if (editing && editing.id === p.id) resetForm();
-    note("formMsg", "Resource deleted.", true); load();
+    note("resMsg", '"' + p.title + '" is deleted.', true); load();
   }
 
   function dayKey(d) { d = new Date(d); return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(); }
-  function renderChart() {
-    var box = $("chart"); box.textContent = "";
-    var counts = {}; leads.forEach(function (l) { var k = dayKey(l.created_at); counts[k] = (counts[k] || 0) + 1; });
+  function renderChart(ids, only) {
+    ids = ids || { box: "chart", t: "c30", b: "cBest", bd: "cBestD", a: "cAvg" };
+    var box = $(ids.box); box.textContent = "";
+    var counts = {}; leads.forEach(function (l) { if (only && l.kind !== only) return; var k = dayKey(l.created_at); counts[k] = (counts[k] || 0) + 1; });
     var days = [], d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - 29);
     for (var i = 0; i < 30; i++) { days.push({ d: new Date(d), n: counts[dayKey(d)] || 0 }); d.setDate(d.getDate() + 1); }
     var max = Math.max(1, Math.max.apply(null, days.map(function (x) { return x.n; })));
     var total = days.reduce(function (a, x) { return a + x.n; }, 0), best = days.reduce(function (a, x) { return x.n > a.n ? x : a; }, days[0]);
     var short = function (x) { return x.toLocaleDateString("en-GB", { day: "numeric", month: "short" }); };
-    $("c30").textContent = total.toLocaleString("en-US");
-    $("cBest").textContent = best.n.toLocaleString("en-US"); $("cBestD").textContent = best.n ? "Best day, " + short(best.d) : "Best day";
-    $("cAvg").textContent = (Math.round(total / 30 * 10) / 10).toLocaleString("en-US");
+    $(ids.t).textContent = total.toLocaleString("en-US");
+    $(ids.b).textContent = best.n.toLocaleString("en-US"); $(ids.bd).textContent = best.n ? "Best day, " + short(best.d) : "Best day";
+    $(ids.a).textContent = (Math.round(total / 30 * 10) / 10).toLocaleString("en-US");
     days.forEach(function (x, i) {
       var c = el("div", "col" + (x.n ? " has" : "") + (i > 26 ? " last" : ""));
       var b = el("i"); b.style.height = Math.round(x.n / max * 100) + "%"; c.appendChild(b);
@@ -767,7 +875,7 @@ button.who[aria-expanded="false"] .chev{transform:rotate(180deg)}
     var body = $("resTable"); body.textContent = "";
     var by = {}; leads.forEach(function (l) { if (!l.resource_id) return; var o = by[l.resource_id] || (by[l.resource_id] = { people: {}, last: null }); o.people[l.email.toLowerCase()] = 1; if (!o.last || l.created_at > o.last) o.last = l.created_at; });
     if (!rows.length) { var tr0 = el("tr"), td0 = el("td", "none", "No resources yet."); td0.colSpan = 7; tr0.appendChild(td0); body.appendChild(tr0); return; }
-    rows.slice().sort(function (a, b) { return (b.download_count || 0) - (a.download_count || 0); }).forEach(function (p) {
+    rows.slice().sort(function (a, b) { return (b.published - a.published) || ((b.download_count || 0) - (a.download_count || 0)); }).forEach(function (p) {
       var o = by[p.id] || { people: {}, last: null }, tr = el("tr", p.published ? "" : "is-hidden");
       var td = el("td"), rn = el("div", "rn"), th;
       if (p.image_url) { th = el("img", "thumb"); th.src = p.image_url; th.alt = ""; } else th = el("div", "thumb", p.category);
@@ -803,23 +911,29 @@ button.who[aria-expanded="false"] .chev{transform:rotate(180deg)}
   }
   function leadRows() {
     var list = filtered();
-    if (!$("uniqueOnly").checked) return list.map(function (l) { return { name: l.name, email: l.email, res: leadTitle(l), kind: l.kind, times: 1, date: l.created_at }; });
+    if (!$("uniqueOnly").checked) return list.map(function (l) { return { name: l.name, email: l.email, res: leadTitle(l), kind: l.kind, times: 1, first: l.created_at, date: l.created_at, bad: !!emailIssue(l.email) }; });
     var by = {}, out = [];
     list.forEach(function (l) {
-      var k = l.email.toLowerCase();
-      if (!by[k]) { by[k] = { name: l.name, email: l.email, res: leadTitle(l), kind: l.kind, times: 0, date: l.created_at }; out.push(by[k]); }
-      by[k].times++;
+      var k = l.email.trim().toLowerCase();
+      if (!by[k]) { by[k] = { name: l.name, email: l.email.trim(), res: leadTitle(l), kind: l.kind, times: 0, first: l.created_at, date: l.created_at, bad: !!emailIssue(l.email) }; out.push(by[k]); }
+      if (l.kind === "download") by[k].times++;
+      if (l.created_at < by[k].first) by[k].first = l.created_at;
     });
     return out;
   }
   function renderLeads() {
     var uniq = $("uniqueOnly").checked, list = leadRows(), body = $("leadRows"); body.textContent = "";
-    var emails = {}; leads.forEach(function (l) { emails[l.email.toLowerCase()] = 1; });
-    var people = Object.keys(emails).length;
-    $("leadSummary").textContent = people + (people === 1 ? " person, " : " people, ") + leads.length + " entries in total";
+    var firstSeen = {}, bad = {}, dls = 0, wk = Date.now() - 7 * 864e5;
+    leads.forEach(function (l) { var k = l.email.trim().toLowerCase(); if (!firstSeen[k] || l.created_at < firstSeen[k]) firstSeen[k] = l.created_at; if (l.kind === "download") dls++; });
+    var keys = Object.keys(firstSeen), people = keys.length, fresh = 0, nbad = 0;
+    keys.forEach(function (k) { if (new Date(firstSeen[k]).getTime() >= wk) fresh++; if (emailIssue(k)) nbad++; });
+    $("aPeople").textContent = people.toLocaleString("en-US"); $("aDl").textContent = dls.toLocaleString("en-US");
+    $("aWeek").textContent = fresh.toLocaleString("en-US"); $("aBad").textContent = nbad.toLocaleString("en-US");
+    $("aBad").parentNode.classList.toggle("warn", nbad > 0);
+    $("leadSummary").textContent = people + (people === 1 ? " person, " : " people, ") + dls + " downloads";
     $("resCol").textContent = uniq ? "Last resource" : "Resource";
-    $("countCol").hidden = !uniq; $("dateCol").textContent = uniq ? "Last seen" : "Date";
-    if (!list.length) { var tr = el("tr"), td = el("td", "none", leads.length ? "Nobody matches these filters." : "Nobody yet. People show up here when they download a resource."); td.colSpan = 6; tr.appendChild(td); body.appendChild(tr); return; }
+    $("countCol").hidden = !uniq; $("firstCol").hidden = !uniq; $("dateCol").textContent = uniq ? "Last seen" : "Date";
+    if (!list.length) { var tr = el("tr"), td = el("td", "none", leads.length ? "Nobody matches these filters." : "Nobody yet. People show up here when they download a resource."); td.colSpan = 7; tr.appendChild(td); body.appendChild(tr); return; }
     $("countLine").textContent = list.length.toLocaleString("en-US") + (uniq ? (list.length === 1 ? " person" : " people") : (list.length === 1 ? " entry" : " entries")) + " shown" + (uniq ? ". Click a person to see everything they got." : "");
     list.forEach(function (r) {
       var tr = el("tr", uniq ? "pr" : "");
@@ -827,16 +941,18 @@ button.who[aria-expanded="false"] .chev{transform:rotate(180deg)}
         var nx = tr.nextSibling;
         if (nx && nx.classList && nx.classList.contains("hist")) { nx.remove(); tr.classList.remove("open"); return; }
         tr.classList.add("open");
-        var h = el("tr", "hist"), td = el("td"), ul = el("ul"); td.colSpan = 6;
-        leads.filter(function (l) { return l.email.toLowerCase() === r.email.toLowerCase(); }).forEach(function (l) {
+        var h = el("tr", "hist"), td = el("td"), ul = el("ul"); td.colSpan = 7;
+        leads.filter(function (l) { return l.email.trim().toLowerCase() === r.email.toLowerCase(); }).forEach(function (l) {
           var li = el("li"); li.appendChild(el("span", "", (KIND[l.kind] || "Download") + " · " + leadTitle(l)));
           var t = el("time", "", fmt(l.created_at)); t.dateTime = l.created_at; li.appendChild(t); ul.appendChild(li);
         });
         td.appendChild(ul); h.appendChild(td); tr.parentNode.insertBefore(h, tr.nextSibling);
       };
-      tr.appendChild(el("td", "", r.name)); tr.appendChild(el("td", "", r.email)); tr.appendChild(el("td", "", r.res));
+      tr.appendChild(el("td", "", r.name));
+      var etd = el("td", "", r.email); if (r.bad) { var bg = el("span", "bad", "Wrong email"); bg.title = "This email looks mistyped or fake"; etd.appendChild(bg); } tr.appendChild(etd);
+      tr.appendChild(el("td", "", r.res));
       var td = el("td"); td.appendChild(el("span", "kind " + r.kind, KIND[r.kind] || r.kind)); tr.appendChild(td);
-      if (uniq) tr.appendChild(el("td", "", String(r.times)));
+      if (uniq) { tr.appendChild(el("td", "", String(r.times))); tr.appendChild(el("td", "", fmt(r.first))); }
       tr.appendChild(el("td", "", fmt(r.date)));
       body.appendChild(tr);
     });
@@ -845,10 +961,10 @@ button.who[aria-expanded="false"] .chev{transform:rotate(180deg)}
   $("aq").oninput = renderLeads;
   $("exportCsv").onclick = function () {
     var uniq = $("uniqueOnly").checked, list = leadRows();
-    var head = uniq ? ["Name", "Email", "Last resource", "Type", "Times", "Last seen"] : ["Name", "Email", "Resource", "Type", "Date"];
+    var head = uniq ? ["Name", "Email", "Email looks wrong", "Last resource", "Type", "Downloads", "First seen", "Last seen"] : ["Name", "Email", "Email looks wrong", "Resource", "Type", "Date"];
     var cell = function (v) { v = String(v == null ? "" : v); if (/^[=+\-@]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; };
     var lines = [head.map(cell).join(",")].concat(list.map(function (r) {
-      return (uniq ? [r.name, r.email, r.res, KIND[r.kind] || r.kind, r.times, r.date] : [r.name, r.email, r.res, KIND[r.kind] || r.kind, r.date]).map(cell).join(",");
+      return (uniq ? [r.name, r.email, r.bad ? "Yes" : "", r.res, KIND[r.kind] || r.kind, r.times, r.first, r.date] : [r.name, r.email, r.bad ? "Yes" : "", r.res, KIND[r.kind] || r.kind, r.date]).map(cell).join(",");
     }));
     var blob = new Blob(["﻿" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" });
     var a = el("a"); a.href = URL.createObjectURL(blob); a.download = "torque-labs-audience.csv";
