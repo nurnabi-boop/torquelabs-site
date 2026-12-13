@@ -9,8 +9,8 @@ exec 9>/tmp/torquelabs-site-pull.lock
 flock -n 9 || exit 0
 FORCE=${1:-}
 if [ ! -d "$REPO/.git" ]; then
-  # First run: needs the server's read-only deploy key to be added to the GitHub repo.
-  git clone -q --depth 1 git@github-torquelabs-site:nurnabi-boop/torquelabs-site.git "$REPO" || exit 1
+  # First run: clone the public repo.
+  git clone -q --depth 1 https://github.com/nurnabi-boop/torquelabs-site.git "$REPO" || exit 1
   FORCE=--force
 fi
 cd "$REPO"
