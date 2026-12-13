@@ -43,3 +43,4 @@ document.querySelectorAll('.rv').forEach(el=>io.observe(el));
 const io2=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){count(e.target);io2.unobserve(e.target)}}));
 document.querySelectorAll('.proof [data-n]').forEach(el=>io2.observe(el));
 }
+;(()=>{const b=document.createElement('div');b.id='pg';document.body.appendChild(b);let t=0;const u=()=>{t=0;const h=document.documentElement,m=h.scrollHeight-h.clientHeight;b.style.transform='scaleX('+(m>0?h.scrollTop/m:0)+')'};addEventListener('scroll',()=>{if(!t){t=1;requestAnimationFrame(u)}},{passive:true});u()})();
