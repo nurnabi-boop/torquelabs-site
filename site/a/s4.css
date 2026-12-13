@@ -26,3 +26,5 @@
 .dlg pre{max-height:40vh;overflow:auto}
 .dlg.fx{overflow:hidden}.dlg.fx::before,.dlg.fx::after{border-radius:inherit}.dlg.fx::before{border-top-left-radius:0;border-bottom-left-radius:0}
 @media(max-width:760px){.dlg.fx::before{border-radius:22px 22px 0 0}}
+.dlg .rimg{border-radius:14px 14px 0 0;-webkit-mask-image:linear-gradient(180deg,#000 50%,transparent 100%),linear-gradient(90deg,transparent 0,#000 6%,#000 94%,transparent 100%);-webkit-mask-composite:source-in;mask-image:linear-gradient(180deg,#000 50%,transparent 100%),linear-gradient(90deg,transparent 0,#000 6%,#000 94%,transparent 100%);mask-composite:intersect}
+.dlg .rimg+.rdesc{margin-top:-6px}
