@@ -37,8 +37,8 @@ const showPrompt=p=>open('<div class="dh"><div><p class="crumb" style="margin-bo
 document.addEventListener('click',e=>{const b=e.target.closest('[data-copy]');if(!b)return;const p=PROMPTS.find(x=>x.id==b.dataset.copy);if(!p)return;if(!ov.hidden)close();copy(p)});
 
 /* ---------- marquee ---------- */
-const W=['ChatGPT','Claude','Gemini','Google Chrome','Facebook','Instagram','TikTok','Excel','Messenger'];
-$('mq').innerHTML=W.concat(W).map(w=>'<span>'+w+'</span>').join('');
+const W=[['ChatGPT','chatgpt'],['Claude','claude'],['Gemini','gemini'],['Google Chrome','chrome'],['Facebook','facebook'],['Instagram','instagram'],['TikTok','tiktok'],['Excel','excel'],['Messenger','messenger']];
+$('mq').innerHTML=W.concat(W).map(w=>'<span class="lg"><img src="/a/logos/'+w[1]+'.svg" alt="" width="26" height="26">'+w[0]+'</span>').join('');
 
 /* ---------- hero tabs ---------- */
 const HS=[
