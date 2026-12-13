@@ -219,6 +219,26 @@ button.who[aria-expanded="false"] .chev{transform:rotate(180deg)}
  .me .who .avatar{order:-1}
  .memenu{left:0;right:0;top:auto;bottom:calc(100% + 6px)}
 }
+/* Themed dropdowns */
+.dd{position:relative}
+.dd-btn{all:unset;box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:46px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);font-size:16px;padding:10px 14px;cursor:pointer;transition:border-color .3s,box-shadow .3s}
+.dd-btn:hover{border-color:var(--tint2)}
+.dd-btn:focus-visible,.dd.open .dd-btn{outline:2px solid var(--g3);outline-offset:1px}
+.dd-btn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dd-btn svg,.dd-caret{color:var(--mute);flex-shrink:0;transition:transform .3s var(--ease)}
+.dd.open .dd-btn svg,.dd.open .dd-caret{transform:rotate(180deg)}
+.dd-pop{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:50;background:#fff;border:1px solid var(--line);border-radius:14px;padding:6px;box-shadow:0 24px 48px -20px #16330040;max-height:280px;overflow:auto;animation:fadeup .22s var(--ease) both}
+.dd-pop[hidden]{display:none}
+.dd-opt{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:9px;font-size:15px;color:var(--ink);cursor:pointer;user-select:none}
+.dd-opt:hover,.dd-opt.act{background:var(--tint)}
+.dd-opt[aria-selected="true"]{background:var(--g);color:#fff}
+.dd-opt[aria-selected="true"]::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--lime);flex-shrink:0}
+.dd-opt.add{color:var(--g3);font-weight:500}
+.dd-opt.add::before{content:"+";font-size:18px;line-height:1;margin-right:4px}
+.dd-empty{padding:10px 12px;font-size:14px;color:var(--mute)}
+.dd select{position:absolute;opacity:0;pointer-events:none;width:1px;height:1px;min-height:0;padding:0;border:0}
+.dd.combo input{padding-right:40px}
+.dd.combo .dd-caret{position:absolute;right:14px;top:15px;pointer-events:none}
 </style>
 </head>
 <body>
@@ -326,7 +346,7 @@ button.who[aria-expanded="false"] .chev{transform:rotate(180deg)}
           <div id="formMsg"></div>
           <div class="field"><label for="fTitle">Title</label><input id="fTitle" type="text" required maxlength="120" placeholder="Facebook shop starter kit"><div class="hint">The link is made from the title, like torquelabs.app/#p-clean-your-pc</div></div>
           <div class="row">
-            <div class="field"><label for="fCat">Category</label><input id="fCat" type="text" list="catList" required maxlength="40" placeholder="Pick one or type a new one"><datalist id="catList"></datalist></div>
+            <div class="field"><label for="fCat">Category</label><input id="fCat" type="text" autocomplete="off" required maxlength="40" placeholder="Pick one or type a new one"><datalist id="catList"></datalist></div>
             <div class="field" style="flex:0 1 120px"><label for="fSort">Order</label><input id="fSort" type="number" value="0" step="1"><div class="hint">Lower shows first</div></div>
           </div>
           <div class="field"><label for="fSum">Short description</label><textarea class="short" id="fSum" maxlength="400" placeholder="One or two lines on what people get."></textarea></div>
@@ -839,6 +859,79 @@ button.who[aria-expanded="false"] .chev{transform:rotate(180deg)}
     if (ev === "PASSWORD_RECOVERY") { recovering = true; show("resetView"); }
     else if (ev === "SIGNED_OUT") boot();
   });
+
+  // Themed dropdowns: native selects become a styled list; Category becomes a type-to-filter combobox
+  var CARET = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+  function keyNav(pop, e, pick, close) {
+    var opts = [].slice.call(pop.querySelectorAll(".dd-opt")); if (!opts.length) return false;
+    var i = opts.findIndex(function (o) { return o.classList.contains("act"); });
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); if (i >= 0) opts[i].classList.remove("act"); i = e.key === "ArrowDown" ? Math.min(opts.length - 1, i + 1) : Math.max(0, i - 1); opts[i].classList.add("act"); opts[i].scrollIntoView({ block: "nearest" }); return true; }
+    if (e.key === "Enter" && i >= 0) { e.preventDefault(); pick(opts[i]); return true; }
+    if (e.key === "Escape") { close(); return true; }
+    return false;
+  }
+  var openDD = null;
+  document.addEventListener("click", function (e) { if (openDD && !openDD.wrap.contains(e.target)) openDD.close(); });
+  function themeSelect(sel) {
+    var wrap = el("div", "dd"), btn = el("button", "dd-btn"), lab = el("span"), pop = el("div", "dd-pop");
+    btn.type = "button"; btn.setAttribute("aria-haspopup", "listbox"); btn.setAttribute("aria-expanded", "false");
+    var l = document.querySelector('label[for="' + sel.id + '"]'); if (l) { btn.id = sel.id + "Btn"; l.htmlFor = btn.id; }
+    pop.setAttribute("role", "listbox"); pop.hidden = true;
+    btn.appendChild(lab); btn.insertAdjacentHTML("beforeend", CARET);
+    sel.parentNode.insertBefore(wrap, sel); wrap.appendChild(sel); wrap.appendChild(btn); wrap.appendChild(pop);
+    sel.tabIndex = -1; sel.setAttribute("aria-hidden", "true");
+    var shown = null;
+    function sync() { var o = sel.options[sel.selectedIndex]; var t = o ? o.textContent : ""; if (t !== shown) { lab.textContent = t; shown = t; } }
+    var api = { wrap: wrap, close: function () { pop.hidden = true; wrap.classList.remove("open"); btn.setAttribute("aria-expanded", "false"); if (openDD === api) openDD = null; } };
+    function pick(o) { if (sel.value !== o.dataset.v) { sel.value = o.dataset.v; sel.dispatchEvent(new Event("change", { bubbles: true })); } sync(); api.close(); btn.focus(); }
+    function open() {
+      if (openDD && openDD !== api) openDD.close();
+      pop.textContent = "";
+      [].forEach.call(sel.options, function (o) {
+        var d = el("div", "dd-opt", o.textContent); d.dataset.v = o.value; d.setAttribute("role", "option");
+        d.setAttribute("aria-selected", o.value === sel.value ? "true" : "false"); if (o.value === sel.value) d.classList.add("act");
+        d.onclick = function (e) { e.stopPropagation(); pick(d); }; pop.appendChild(d);
+      });
+      pop.hidden = false; wrap.classList.add("open"); btn.setAttribute("aria-expanded", "true"); openDD = api;
+      var a = pop.querySelector(".act"); if (a) a.scrollIntoView({ block: "nearest" });
+    }
+    btn.onclick = function (e) { e.stopPropagation(); if (pop.hidden) open(); else api.close(); };
+    btn.onkeydown = function (e) {
+      if (pop.hidden) { if (e.key === "ArrowDown" || e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } return; }
+      if (e.key === " ") { e.preventDefault(); var a = pop.querySelector(".act"); if (a) pick(a); return; }
+      if (e.key === "Tab") { api.close(); return; }
+      keyNav(pop, e, pick, function () { api.close(); btn.focus(); });
+    };
+    sel.addEventListener("change", sync);
+    setInterval(sync, 400); sync();
+  }
+  function themeCombo(inp, listEl) {
+    var wrap = el("div", "dd combo"), pop = el("div", "dd-pop");
+    inp.parentNode.insertBefore(wrap, inp); wrap.appendChild(inp); wrap.insertAdjacentHTML("beforeend", CARET.replace("<svg ", '<svg class="dd-caret" ')); wrap.appendChild(pop);
+    pop.setAttribute("role", "listbox"); pop.hidden = true;
+    inp.setAttribute("role", "combobox"); inp.setAttribute("aria-autocomplete", "list"); inp.setAttribute("aria-expanded", "false");
+    var api = { wrap: wrap, close: function () { pop.hidden = true; wrap.classList.remove("open"); inp.setAttribute("aria-expanded", "false"); if (openDD === api) openDD = null; } };
+    function pick(o) { inp.value = o.dataset.v; inp.dispatchEvent(new Event("input", { bubbles: true })); api.close(); inp.focus(); }
+    function render() {
+      if (openDD && openDD !== api) openDD.close();
+      var q = inp.value.trim(), ql = q.toLowerCase(), all = [].map.call(listEl.options, function (o) { return o.value; }).filter(Boolean);
+      var list = all.filter(function (v) { return !ql || v.toLowerCase().indexOf(ql) !== -1; }), exact = all.some(function (v) { return v.toLowerCase() === ql; });
+      pop.textContent = "";
+      list.forEach(function (v) {
+        var d = el("div", "dd-opt", v); d.dataset.v = v; d.setAttribute("role", "option"); d.setAttribute("aria-selected", v.toLowerCase() === ql ? "true" : "false");
+        d.onmousedown = function (e) { e.preventDefault(); pick(d); }; pop.appendChild(d);
+      });
+      if (q && !exact) { var a = el("div", "dd-opt add", 'Add "' + q + '" as a new category'); a.dataset.v = q; a.setAttribute("role", "option"); a.onmousedown = function (e) { e.preventDefault(); pick(a); }; pop.appendChild(a); }
+      if (!pop.childNodes.length) pop.appendChild(el("div", "dd-empty", "Type a name to add a new category"));
+      pop.hidden = false; wrap.classList.add("open"); inp.setAttribute("aria-expanded", "true"); openDD = api;
+    }
+    inp.addEventListener("focus", render); inp.addEventListener("click", function (e) { e.stopPropagation(); if (pop.hidden) render(); });
+    inp.addEventListener("input", function (e) { if (e.isTrusted) render(); });
+    inp.addEventListener("keydown", function (e) { if (pop.hidden) { if (e.key === "ArrowDown") { e.preventDefault(); render(); } return; } if (e.key === "Tab") { api.close(); return; } keyNav(pop, e, pick, api.close); });
+    inp.addEventListener("blur", function () { setTimeout(function () { if (!wrap.contains(document.activeElement)) api.close(); }, 120); });
+  }
+  ["fCur", "ak", "ar", "ad"].forEach(function (id) { if ($(id)) themeSelect($(id)); });
+  themeCombo($("fCat"), $("catList"));
   syncBoxes();
   boot();
 })();
