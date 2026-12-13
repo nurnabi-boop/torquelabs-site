@@ -157,6 +157,7 @@ table.leads td.none{text-align:center;padding:28px}
  .main{margin-left:264px;max-width:none;padding:0 48px 104px}
  .main>section{max-width:1120px;margin:0 auto}
 }
+.item.is-hidden .thumb,.item.is-hidden h3{opacity:.5}
 </style>
 </head>
 <body>
@@ -490,7 +491,11 @@ table.leads td.none{text-align:center;padding:28px}
       var acts = el("div", "acts");
       var ed = el("button", "btn ghost", "Edit"); ed.type = "button"; ed.onclick = function () { startEdit(p); };
       var del = el("button", "btn danger", "Delete"); del.type = "button"; del.onclick = function () { remove(p); };
-      acts.appendChild(ed); acts.appendChild(del);
+      var tg = el("button", "btn ghost", p.published ? "Hide" : "Show"); tg.type = "button";
+      tg.title = p.published ? "Take it off the website" : "Put it back on the website";
+      tg.onclick = function () { toggleLive(p, tg); };
+      if (!p.published) it.classList.add("is-hidden");
+      acts.appendChild(tg); acts.appendChild(ed); acts.appendChild(del);
       it.appendChild(th); it.appendChild(meta); it.appendChild(acts); box.appendChild(it);
     });
   }
@@ -606,6 +611,16 @@ table.leads td.none{text-align:center;padding:28px}
       note("formMsg", "Could not save: " + (err.message || err));
     } finally { $("save").disabled = false; $("save").textContent = "Save resource"; }
   };
+
+  async function toggleLive(p, b) {
+    var on = !p.published; b.disabled = true; b.textContent = on ? "Showing…" : "Hiding…";
+    var r = await sb.from("resources").update({ published: on }).eq("id", p.id).select().single();
+    b.disabled = false;
+    if (r.error) { b.textContent = p.published ? "Hide" : "Show"; return note("formMsg", "Could not change it: " + r.error.message); }
+    note("formMsg", '"' + p.title + '" ' + (on ? "is back on the website." : "is hidden from the website."), true);
+    if (editing && editing.id === p.id) $("fPub").checked = on;
+    load();
+  }
 
   async function remove(p) {
     if (!confirm('Delete "' + p.title + '"? It leaves the website and can\'t be undone. The people who downloaded it stay in your Audience.')) return;
