@@ -7,9 +7,15 @@ REPO=/opt/torque/torquelabs-site-repo
 DEST=/opt/torque/caddy-sites/labs-main
 exec 9>/tmp/torquelabs-site-pull.lock
 flock -n 9 || exit 0
+FORCE=${1:-}
+if [ ! -d "$REPO/.git" ]; then
+  # First run: needs the server's read-only deploy key to be added to the GitHub repo.
+  git clone -q --depth 1 git@github-torquelabs-site:nurnabi-boop/torquelabs-site.git "$REPO" || exit 1
+  FORCE=--force
+fi
 cd "$REPO"
-git fetch -q origin main
-if [ "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)" ] && [ "${1:-}" != "--force" ]; then
+git fetch -q --depth 1 origin main
+if [ "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)" ] && [ "$FORCE" != "--force" ]; then
   exit 0
 fi
 git reset -q --hard origin/main
