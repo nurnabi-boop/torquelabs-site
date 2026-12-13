@@ -23,7 +23,7 @@ const route=()=>{
  let h=location.hash.slice(1);
  if(!h){const seg=location.pathname.split('/').filter(Boolean);h=seg[0]=='prompts'&&seg[1]?'p-'+seg[1]:(seg[0]||'home')}
  h=ALIAS[h]||h;
- if(h.startsWith('p-')){const p=PROMPTS.find(x=>x.id==h.slice(2));if(view!='resources'){show('resources');scrollTo(0,0)}if(p)showPrompt(p);onScroll();return}
+ if(h.startsWith('p-')){if(view!='resources'){show('resources');scrollTo(0,0)}openRes(h.slice(2));onScroll();return}
  if(!ov.hidden)close();
  if(VIEWS.includes(h)){const was=view;show(h);if(h=='home'||was!=h)scrollTo(0,0)}
  else if(HOMESEC.includes(h)){show('home');requestAnimationFrame(()=>$(h).scrollIntoView())}

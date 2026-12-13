@@ -1,0 +1,1 @@
+window.TL_CONFIG={url:'https://goiyrsvtcjvqiyysvsew.supabase.co',anonKey:'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdvaXlyc3Z0Y2p2cWl5eXN2c2V3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY5NTE1NzAsImV4cCI6MjExMjUyNzU3MH0.Co7CzfJH77V8sUhT3vWgMyjIrB32FgsDpkK-7V223a0'};
