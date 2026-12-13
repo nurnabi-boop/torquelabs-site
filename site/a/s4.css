@@ -20,3 +20,7 @@
 .acts2{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .acts2 .btn{margin:0;height:46px;box-sizing:border-box}
 .acts2 .btn.ghost{padding:0 22px;box-shadow:none}
+.dlg{overflow:hidden;scrollbar-width:none}.dlg::-webkit-scrollbar{display:none}
+.dlg .rimg{display:block;width:100%;height:min(34vh,300px);object-fit:cover;border-radius:14px;margin-top:18px}
+.dlg .rdesc{font-size:16px;max-width:none;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.dlg pre{max-height:40vh;overflow:auto}
