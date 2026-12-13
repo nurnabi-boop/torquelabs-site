@@ -17,3 +17,6 @@
 .dlg.fx .guide{background:#ffffffeb;backdrop-filter:blur(8px)}
 .dlg.fx .x{background:#ffffffe6;backdrop-filter:blur(6px);box-shadow:0 6px 18px -8px #0004}
 @media(max-width:760px){.dlg.fx{padding:28px 24px;min-height:0}.dlg.fx::before{left:0;width:auto;bottom:auto;height:220px}.dlg.fx::after{background:linear-gradient(180deg,#ffffffb3 0,#ffffffe6 120px,#fff 220px)}.dlg.fx>:not(.guide),.dlg.fx>.dh>div{max-width:none}}
+.acts2{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.acts2 .btn{margin:0;height:46px;box-sizing:border-box}
+.acts2 .btn.ghost{padding:0 22px;box-shadow:none}
