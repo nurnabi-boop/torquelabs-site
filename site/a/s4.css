@@ -24,3 +24,4 @@
 .dlg .rimg{display:block;width:100%;height:min(34vh,300px);object-fit:cover;border-radius:14px;margin-top:18px}
 .dlg .rdesc{font-size:16px;max-width:none;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
 .dlg pre{max-height:40vh;overflow:auto}
+.dlg.fx{overflow:hidden}.dlg.fx::before,.dlg.fx::after{border-radius:inherit}.dlg.fx::before{border-top-left-radius:0;border-bottom-left-radius:0}
