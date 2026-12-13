@@ -158,6 +158,47 @@ table.leads td.none{text-align:center;padding:28px}
  .main>section{max-width:1120px;margin:0 auto}
 }
 .item.is-hidden .thumb,.item.is-hidden h3{opacity:.5}
+/* Classic dashboard */
+.stats{grid-template-columns:repeat(auto-fit,minmax(160px,1fr))}
+.stat{min-height:150px}
+.stat .v{font-size:clamp(36px,3.4vw,48px)}
+.chartp{margin-bottom:16px}
+.chartp .head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:18px}
+.chartp .sum{display:flex;gap:24px;flex-wrap:wrap}
+.chartp .sum div{font-size:13px;color:var(--mute)}
+.chartp .sum b{display:block;font:500 22px/1.1 "Instrument Sans",sans-serif;color:var(--ink);letter-spacing:-.03em}
+.chart{position:relative;height:220px;display:flex;align-items:flex-end;gap:4px;padding:0 0 26px;border-bottom:1px solid var(--line)}
+.chart .col{flex:1;position:relative;height:100%;display:flex;align-items:flex-end}
+.chart .col i{display:block;width:100%;min-height:2px;border-radius:6px 6px 2px 2px;background:var(--tint2);transition:background .3s,height .6s var(--ease)}
+.chart .col.has i{background:var(--g)}
+.chart .col:hover i{background:var(--lime)}
+.chart .col span{position:absolute;bottom:-22px;left:50%;transform:translateX(-50%);font-size:11px;color:var(--mute);white-space:nowrap}
+.chart .col em{position:absolute;left:50%;bottom:calc(100% + 6px);transform:translateX(-50%);background:var(--g);color:#fff;font-style:normal;font-size:12px;padding:4px 8px;border-radius:8px;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .2s;z-index:2}
+.chart .col:hover em{opacity:1}
+.chart .col.last em{left:auto;right:0;transform:none}
+.chart .col:first-child em{left:0;transform:none}
+.tblp{margin-bottom:16px;overflow-x:auto}
+table.rt{width:100%;border-collapse:collapse;font-size:15px;min-width:760px}
+table.rt th{text-align:left;font-weight:500;font-size:13px;color:var(--mute);padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+table.rt td{padding:12px;border-bottom:1px solid var(--line);vertical-align:middle}
+table.rt tr:last-child td{border-bottom:0}
+table.rt td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
+table.rt .rn{display:flex;align-items:center;gap:12px;min-width:220px}
+table.rt .rn .thumb{width:64px;aspect-ratio:16/9;border-radius:8px;background:var(--g);object-fit:cover;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:10px;color:var(--lime)}
+table.rt .rn b{display:block;font-weight:500}
+table.rt .rn small{display:block;font-size:12px;color:var(--mute)}
+table.rt tr.is-hidden .rn{opacity:.5}
+table.rt .btn{min-height:34px;padding:0 12px;font-size:13px}
+.countline{font-size:14px;color:var(--mute);margin:0 0 10px}
+table.leads tr.pr{cursor:pointer}
+table.leads tr.pr:hover td{background:var(--soft)}
+table.leads tr.pr td:first-child::before{content:"›";display:inline-block;margin-right:8px;color:var(--mute);transition:transform .3s}
+table.leads tr.pr.open td:first-child::before{transform:rotate(90deg)}
+table.leads tr.hist td{background:var(--soft);padding:6px 12px 14px 32px}
+.hist ul{list-style:none;margin:0;padding:0}
+.hist li{display:flex;gap:12px;justify-content:space-between;padding:7px 0;border-bottom:1px dashed var(--line);font-size:14px}
+.hist li:last-child{border-bottom:0}
+.hist li time{color:var(--mute);white-space:nowrap}
 </style>
 </head>
 <body>
@@ -232,8 +273,20 @@ table.leads td.none{text-align:center;padding:28px}
         <div class="stat hero"><span class="k">Total downloads</span><span class="v" id="sDl">0</span><span class="s">Across every resource</span></div>
         <div class="stat"><span class="k">Audience</span><span class="v" id="sPeople">0</span><span class="s">Unique emails collected</span></div>
         <div class="stat"><span class="k">New this week</span><span class="v" id="sWeek">0</span><span class="s">People in the last 7 days</span></div>
+        <div class="stat"><span class="k">New today</span><span class="v" id="sToday">0</span><span class="s" id="sTodayS">People since midnight</span></div>
         <div class="stat"><span class="k">Order requests</span><span class="v" id="sOrders">0</span><span class="s">For paid resources</span></div>
         <div class="stat"><span class="k">Live resources</span><span class="v" id="sLive">0</span><span class="s" id="sHidden">On the website</span></div>
+      </div>
+      <div class="panel chartp">
+        <div class="head">
+          <div><h2>Last 30 days</h2><p class="sub" style="margin:0">Downloads and requests per day, from people who gave their details</p></div>
+          <div class="sum"><div><b id="c30">0</b>In 30 days</div><div><b id="cBest">0</b><span id="cBestD">Best day</span></div><div><b id="cAvg">0</b>Per day on average</div></div>
+        </div>
+        <div class="chart" id="chart" role="img" aria-label="Downloads per day for the last 30 days"></div>
+      </div>
+      <div class="panel tblp">
+        <h2>Resources</h2><p class="sub">Every resource with its numbers. Hide takes it off the website straight away.</p>
+        <table class="rt"><thead><tr><th>Resource</th><th>Type</th><th>Price</th><th>Downloads</th><th>People</th><th>Last downloaded</th><th>Status</th></tr></thead><tbody id="resTable"></tbody></table>
       </div>
       <div class="two">
         <div class="panel"><h2>Top resources</h2><p class="sub">Most downloaded, all time</p><div class="bars" id="topList"></div></div>
@@ -327,7 +380,9 @@ table.leads td.none{text-align:center;padding:28px}
           <div><label for="aq">Search</label><input id="aq" type="text" placeholder="Name or email"></div>
           <div><label for="ak">Type</label><select id="ak"><option value="">Everything</option><option value="download">Downloads</option><option value="order">Order requests</option><option value="waitlist">Waiting list</option></select></div>
           <div><label for="ar">Resource</label><select id="ar"><option value="">All resources</option></select></div>
+          <div><label for="ad">When</label><select id="ad"><option value="">Any time</option><option value="1">Today</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option></select></div>
         </div>
+        <p class="countline" id="countLine"></p>
         <table class="leads"><thead><tr><th>Name</th><th>Email</th><th id="resCol">Last resource</th><th>Type</th><th id="countCol">Times</th><th id="dateCol">Last seen</th></tr></thead><tbody id="leadRows"></tbody></table>
       </div>
     </section>
@@ -448,9 +503,14 @@ table.leads td.none{text-align:center;padding:28px}
       tr.appendChild(i); r.appendChild(t); r.appendChild(tr); box.appendChild(r);
     });
 
+    var mid = new Date(); mid.setHours(0, 0, 0, 0);
+    var today = {}; leads.forEach(function (l) { if (new Date(l.created_at) >= mid) today[l.email.toLowerCase()] = 1; });
+    $("sToday").textContent = Object.keys(today).length.toLocaleString("en-US");
+    renderChart(); renderResTable();
+
     var feed = $("recentList"); feed.textContent = "";
     if (!leads.length) { var li = el("li"); var n = el("div", "none", "Nobody yet."); n.style.flex = "1"; li.appendChild(n); feed.appendChild(li); }
-    leads.slice(0, 6).forEach(function (l) {
+    leads.slice(0, 8).forEach(function (l) {
       var li = el("li"); li.appendChild(el("span", "avatar", initials(l.name)));
       var info = el("div", "info"); info.appendChild(el("b", "", l.name));
       info.appendChild(el("small", "", l.email + " · " + (KIND[l.kind] || "Download") + " · " + leadTitle(l)));
@@ -633,6 +693,48 @@ table.leads td.none{text-align:center;padding:28px}
     note("formMsg", "Resource deleted.", true); load();
   }
 
+  function dayKey(d) { d = new Date(d); return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(); }
+  function renderChart() {
+    var box = $("chart"); box.textContent = "";
+    var counts = {}; leads.forEach(function (l) { var k = dayKey(l.created_at); counts[k] = (counts[k] || 0) + 1; });
+    var days = [], d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - 29);
+    for (var i = 0; i < 30; i++) { days.push({ d: new Date(d), n: counts[dayKey(d)] || 0 }); d.setDate(d.getDate() + 1); }
+    var max = Math.max(1, Math.max.apply(null, days.map(function (x) { return x.n; })));
+    var total = days.reduce(function (a, x) { return a + x.n; }, 0), best = days.reduce(function (a, x) { return x.n > a.n ? x : a; }, days[0]);
+    var short = function (x) { return x.toLocaleDateString("en-GB", { day: "numeric", month: "short" }); };
+    $("c30").textContent = total.toLocaleString("en-US");
+    $("cBest").textContent = best.n.toLocaleString("en-US"); $("cBestD").textContent = best.n ? "Best day, " + short(best.d) : "Best day";
+    $("cAvg").textContent = (Math.round(total / 30 * 10) / 10).toLocaleString("en-US");
+    days.forEach(function (x, i) {
+      var c = el("div", "col" + (x.n ? " has" : "") + (i > 26 ? " last" : ""));
+      var b = el("i"); b.style.height = Math.round(x.n / max * 100) + "%"; c.appendChild(b);
+      c.appendChild(el("em", "", short(x.d) + ": " + x.n));
+      if (i % 5 === 0 || i === 29) c.appendChild(el("span", "", i === 29 ? "Today" : short(x.d)));
+      box.appendChild(c);
+    });
+  }
+  function renderResTable() {
+    var body = $("resTable"); body.textContent = "";
+    var by = {}; leads.forEach(function (l) { if (!l.resource_id) return; var o = by[l.resource_id] || (by[l.resource_id] = { people: {}, last: null }); o.people[l.email.toLowerCase()] = 1; if (!o.last || l.created_at > o.last) o.last = l.created_at; });
+    if (!rows.length) { var tr0 = el("tr"), td0 = el("td", "none", "No resources yet."); td0.colSpan = 7; tr0.appendChild(td0); body.appendChild(tr0); return; }
+    rows.slice().sort(function (a, b) { return (b.download_count || 0) - (a.download_count || 0); }).forEach(function (p) {
+      var o = by[p.id] || { people: {}, last: null }, tr = el("tr", p.published ? "" : "is-hidden");
+      var td = el("td"), rn = el("div", "rn"), th;
+      if (p.image_url) { th = el("img", "thumb"); th.src = p.image_url; th.alt = ""; } else th = el("div", "thumb", p.category);
+      var nm = el("div"); nm.appendChild(el("b", "", p.title)); nm.appendChild(el("small", "", p.category));
+      rn.appendChild(th); rn.appendChild(nm); td.appendChild(rn); tr.appendChild(td);
+      tr.appendChild(el("td", "", ({ link: "Link", file: "File", text: "Text", none: "Coming soon" })[p.delivery] || ""));
+      tr.appendChild(el("td", "n", money(p) || "Free"));
+      tr.appendChild(el("td", "n", (p.download_count || 0).toLocaleString("en-US")));
+      tr.appendChild(el("td", "n", Object.keys(o.people).length.toLocaleString("en-US")));
+      tr.appendChild(el("td", "n", o.last ? ago(o.last) : "Never"));
+      var st = el("td"), tag = el("span", "tag " + (p.published ? "on" : "off"), p.published ? "Live" : "Hidden");
+      var tg = el("button", "btn ghost", p.published ? "Hide" : "Show"); tg.type = "button"; tg.onclick = function () { toggleLive(p, tg); };
+      st.appendChild(tag); st.appendChild(tg); st.style.whiteSpace = "nowrap"; tr.appendChild(st);
+      body.appendChild(tr);
+    });
+  }
+
   // Audience
   function leadTitle(l) { return l.resources ? l.resources.title : l.prompts ? l.prompts.title : "(deleted)"; }
   async function loadLeads() {
@@ -645,8 +747,9 @@ table.leads td.none{text-align:center;padding:28px}
     leads = all; renderLeads(); renderOverview();
   }
   function filtered() {
-    var q = $("aq").value.trim().toLowerCase(), k = $("ak").value, rid = $("ar").value;
-    return leads.filter(function (l) { return (!k || l.kind === k) && (!rid || l.resource_id === rid) && (!q || (l.name + " " + l.email).toLowerCase().indexOf(q) !== -1); });
+    var q = $("aq").value.trim().toLowerCase(), k = $("ak").value, rid = $("ar").value, dd = parseInt($("ad").value, 10), cut = 0;
+    if (dd) { var m0 = new Date(); m0.setHours(0, 0, 0, 0); m0.setDate(m0.getDate() - (dd - 1)); cut = m0.getTime(); }
+    return leads.filter(function (l) { return (!k || l.kind === k) && (!rid || l.resource_id === rid) && (!cut || new Date(l.created_at).getTime() >= cut) && (!q || (l.name + " " + l.email).toLowerCase().indexOf(q) !== -1); });
   }
   function leadRows() {
     var list = filtered();
@@ -667,8 +770,20 @@ table.leads td.none{text-align:center;padding:28px}
     $("resCol").textContent = uniq ? "Last resource" : "Resource";
     $("countCol").hidden = !uniq; $("dateCol").textContent = uniq ? "Last seen" : "Date";
     if (!list.length) { var tr = el("tr"), td = el("td", "none", leads.length ? "Nobody matches these filters." : "Nobody yet. People show up here when they download a resource."); td.colSpan = 6; tr.appendChild(td); body.appendChild(tr); return; }
+    $("countLine").textContent = list.length.toLocaleString("en-US") + (uniq ? (list.length === 1 ? " person" : " people") : (list.length === 1 ? " entry" : " entries")) + " shown" + (uniq ? ". Click a person to see everything they got." : "");
     list.forEach(function (r) {
-      var tr = el("tr");
+      var tr = el("tr", uniq ? "pr" : "");
+      if (uniq) tr.onclick = function () {
+        var nx = tr.nextSibling;
+        if (nx && nx.classList && nx.classList.contains("hist")) { nx.remove(); tr.classList.remove("open"); return; }
+        tr.classList.add("open");
+        var h = el("tr", "hist"), td = el("td"), ul = el("ul"); td.colSpan = 6;
+        leads.filter(function (l) { return l.email.toLowerCase() === r.email.toLowerCase(); }).forEach(function (l) {
+          var li = el("li"); li.appendChild(el("span", "", (KIND[l.kind] || "Download") + " · " + leadTitle(l)));
+          var t = el("time", "", fmt(l.created_at)); t.dateTime = l.created_at; li.appendChild(t); ul.appendChild(li);
+        });
+        td.appendChild(ul); h.appendChild(td); tr.parentNode.insertBefore(h, tr.nextSibling);
+      };
       tr.appendChild(el("td", "", r.name)); tr.appendChild(el("td", "", r.email)); tr.appendChild(el("td", "", r.res));
       var td = el("td"); td.appendChild(el("span", "kind " + r.kind, KIND[r.kind] || r.kind)); tr.appendChild(td);
       if (uniq) tr.appendChild(el("td", "", String(r.times)));
@@ -676,7 +791,7 @@ table.leads td.none{text-align:center;padding:28px}
       body.appendChild(tr);
     });
   }
-  ["uniqueOnly", "ak", "ar"].forEach(function (id) { $(id).onchange = renderLeads; });
+  ["uniqueOnly", "ak", "ar", "ad"].forEach(function (id) { $(id).onchange = renderLeads; });
   $("aq").oninput = renderLeads;
   $("exportCsv").onclick = function () {
     var uniq = $("uniqueOnly").checked, list = leadRows();
