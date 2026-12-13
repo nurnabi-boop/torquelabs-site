@@ -136,6 +136,27 @@ table.leads td.none{text-align:center;padding:28px}
  .me .who div{display:none}
  .main{padding:0 16px 64px}
 }
+/* Left sidebar on wider screens */
+@media (min-width:901px){
+ .top-nav{position:fixed;top:0;left:0;bottom:0;width:264px;border-bottom:0;border-right:1px solid var(--line);background:#fff}
+ .top-nav .in{height:100%;max-width:none;margin:0;padding:28px 18px 22px;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:28px}
+ .top-nav .logo{padding:0 6px}
+ .nav{flex-direction:column;gap:4px;background:none;border:0;padding:0}
+ .nav button{padding:11px 12px;border-radius:10px;gap:12px}
+ .nav button svg{display:block;color:var(--mute);transition:color .3s}
+ .nav button:hover{background:var(--soft)}
+ .nav button[aria-current="page"]{background:var(--g);color:#fff;box-shadow:none}
+ .nav button[aria-current="page"] svg{color:var(--lime)}
+ .nav button[aria-current="page"] .count{color:#ffffffb3}
+ .nav .count{margin-left:auto}
+ .me{margin-top:auto;flex-direction:column;align-items:stretch;gap:12px;padding-top:18px;border-top:1px solid var(--line)}
+ .me .who{flex-direction:row-reverse;justify-content:flex-end;text-align:left;min-width:0}
+ .me .who>div{min-width:0}
+ .me small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ .me .btn{width:100%;justify-content:center}
+ .main{margin-left:264px;max-width:none;padding:0 48px 104px}
+ .main>section{max-width:1120px;margin:0 auto}
+}
 </style>
 </head>
 <body>
