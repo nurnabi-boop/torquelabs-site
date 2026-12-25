@@ -1,7 +1,7 @@
 name: Social resource access QA
 on:
   push:
-    branches: [social-access-qa]
+    branches: [social-access-qa, social-access-route-fix]
 permissions:
   contents: read
 jobs:

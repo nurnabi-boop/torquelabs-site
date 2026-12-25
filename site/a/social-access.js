@@ -50,7 +50,7 @@
   function usable(c,key) {return c.enabled&&!!postKey(c.post,key)&&(!c.actions.includes('follow')||profileOK(c.profile,key));}
   function share(slug,key,origin=location.origin) {
     const query=isPlatform(key)?'?source='+key:'';
-    return knownSharePages.has(slug)?origin+'/r/'+encodeURIComponent(slug)+'/'+query:origin+'/'+query+'#p-'+encodeURIComponent(slug);
+    return knownSharePages.has(slug)?origin+'/r/'+encodeURIComponent(slug)+'/index.html'+query:origin+'/'+query+'#p-'+encodeURIComponent(slug);
   }
   function label(key,action) {
     if(action==='follow') return 'Follow my profile';

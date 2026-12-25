@@ -15,10 +15,10 @@ for(const k of Object.keys(posts)){assert.equal(SA.postKey('https://'+new URL(po
 assert.equal(SA.postKey('javascript:alert(1)','x'),null);
 assert.equal(SA.postKey('https://facebook.com/story.php?story_fbid=1&id=2','facebook'),'facebook:story:2:1');
 assert.equal(SA.profileOK('https://x.com/demo/status/123','x'),false);
-assert.equal(SA.share(slug,'x','https://torquelabs.app'),'https://torquelabs.app/r/'+slug+'/?source=x');
+assert.equal(SA.share(slug,'x','https://torquelabs.app'),'https://torquelabs.app/r/'+slug+'/index.html?source=x');
 assert.equal(SA.share('new-resource','direct','https://torquelabs.app'),'https://torquelabs.app/#p-new-resource');
 const server=http.createServer((req,res)=>{
- const u=new URL(req.url,'http://localhost'),f=path.join(base,u.pathname.endsWith('/')?u.pathname+'index.html':u.pathname);
+ const u=new URL(req.url,'http://localhost'),f=path.join(base,/^\/r\/[^/]+\/$/.test(u.pathname)?'/index.html':u.pathname.endsWith('/')?u.pathname+'index.html':u.pathname);
  if(!f.startsWith(base)){res.writeHead(403);return res.end();}
  fs.readFile(f,(err,data)=>{if(err){res.writeHead(404);return res.end('missing')}res.setHeader('Content-Type',({'html':'text/html','js':'application/javascript','css':'text/css'}[f.split('.').pop()]||'application/octet-stream'));res.end(data);});
 });
@@ -68,7 +68,8 @@ const server=http.createServer((req,res)=>{
     // Unconfigured platform uses direct flow; source still attributed.
     data.social_access={};await p.goto(origin+'/?source=facebook#p-'+slug);await p.locator('[data-get]').last().waitFor();assert.equal(await p.locator('[data-sa-form]').count(),0);await p.locator('#dlg [data-get]').click();await p.locator('#gn').fill('QA Visitor');await p.locator('#gf button[type=submit]').click();await p.locator('#ge').fill('visitor@example.edu');await p.locator('#gs').click();
     if(delivery==='link')await p.getByRole('link',{name:/Open Claude/}).waitFor();if(delivery==='file')await p.getByRole('link',{name:/Download test.zip/}).waitFor();if(delivery==='text')await p.locator('#gc').waitFor();
-    data.social_access=settings;await p.goto(origin+'/#p-'+slug);await p.locator('#dlg [data-get]').waitFor();assert.equal(await p.locator('[data-sa-form]').count(),0);
+    data.social_access=settings;await p.goto(origin+'/r/'+slug+'/');await p.locator('#dlg [data-get]').waitFor();assert.equal(new URL(p.url()).hash,'#p-'+slug);
+    await p.goto(origin+'/#p-'+slug);await p.locator('#dlg [data-get]').waitFor();assert.equal(await p.locator('[data-sa-form]').count(),0);
     await p.goto(origin+'/?source=x#p-'+slug);await p.locator('[data-sa-form]').waitFor();await p.locator('[data-sa-skip]').click();assert(await p.locator('[data-sa-get]').isEnabled());await p.reload();await p.locator('[data-sa-get]').waitFor();assert(await p.locator('[data-sa-get]').isEnabled());
     console.log('PASS',delivery,'delivery, missing config, direct link, accessible skip including reload');await c.close();
   }
