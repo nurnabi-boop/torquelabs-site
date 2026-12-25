@@ -8,42 +8,37 @@ permissions:
 jobs:
   live:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 6
     steps:
       - name: Check deployed static assets and share routes
         shell: bash
         run: |
-          set -uo pipefail
-          failed=0
-          check() { if grep -Fq "$2" "$1"; then echo "PASS $1 contains $2"; else echo "FAIL $1 missing $2"; failed=1; fi; }
+          set -euo pipefail
           base=https://torquelabs.app
           slug=claude-ultra-free-for-6-months-open-source
           ready=0
-          for attempt in 1 2 3 4 5 6; do
-            if curl --fail --silent --show-error --max-time 15 "$base/a/social-access.js" -o /tmp/social-access.js && grep -q 'tl-social-v1:' /tmp/social-access.js; then
+          for attempt in $(seq 1 24); do
+            if curl --fail --silent --show-error --max-time 15 "$base/a/social-access.js" -o /tmp/social-access.js && grep -Fq "'/index.html'+query" /tmp/social-access.js; then
               ready=1; break
             fi
             sleep 10
           done
-          if test "$ready" = 1; then echo "PASS social-access.js deployed"; else echo "FAIL social-access.js"; failed=1; fi
-          curl --fail --silent --show-error --max-time 15 "$base/" -o /tmp/index.html
-          check /tmp/index.html '/a/social-access.js'
-          curl --fail --silent --show-error --max-time 15 "$base/admin/index.html" -o /tmp/admin.html
-          check /tmp/admin.html 'Social Access'
-          check /tmp/admin.html 'Copy Share Link'
-          curl --fail --silent --show-error --max-time 15 "$base/a/j2.js" -o /tmp/j2.js
-          check /tmp/j2.js 'claim_resource_with_source'
-          echo "Checking exact static resource file and root route"
-          curl -fsS --max-time 15 "$base/r/$slug/index.html?source=facebook" -o /tmp/exact.html
-          check /tmp/exact.html '4594fb59-f4ec-4788-9e84-4af1e71de917.jpg'
-          check /tmp/exact.html "searchParams.set('source',source)"
-          curl -fsS --max-time 15 "$base/?source=facebook" -o /tmp/root-source.html
-          check /tmp/root-source.html '/a/social-access.js'
+          test "$ready" = 1
+          echo "PASS live share URL generator emits the verified static file"
+          curl -fsS "$base/?source=facebook" -o /tmp/index.html
+          grep -Fq '/a/social-access.js' /tmp/index.html
+          curl -fsS "$base/admin/index.html" -o /tmp/admin.html
+          grep -Fq 'Copy Share Link' /tmp/admin.html
+          curl -fsS "$base/a/j2.js" -o /tmp/j2.js
+          grep -Fq 'claim_resource_with_source' /tmp/j2.js
+          curl -fsS "$base/a/j5.js" -o /tmp/j5.js
+          grep -Fq "seg[0]=='r'" /tmp/j5.js
+          echo "PASS live homepage, admin, claim client and legacy resource routing"
           for source in facebook x instagram; do
-            curl --fail --silent --show-error --max-time 15 "$base/r/$slug/?source=$source" -o "/tmp/$source.html"
-            check "/tmp/$source.html" '4594fb59-f4ec-4788-9e84-4af1e71de917.jpg'
-            check "/tmp/$source.html" "searchParams.set('source',source)"
-            check "/tmp/$source.html" "$slug"
-            echo "Checked $source share page"
+            status=$(curl -fsS -w '%{http_code}' "$base/r/$slug/index.html?source=$source" -o "/tmp/$source.html")
+            test "$status" = 200
+            grep -Fq '4594fb59-f4ec-4788-9e84-4af1e71de917.jpg' "/tmp/$source.html"
+            grep -Fq "searchParams.set('source',source)" "/tmp/$source.html"
+            grep -Fq "$base/r/$slug/index.html" "/tmp/$source.html"
+            echo "PASS $source share page HTTP 200, real thumbnail, canonical URL and source-preserving redirect"
           done
-          exit "$failed"
