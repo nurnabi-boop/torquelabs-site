@@ -7,7 +7,7 @@ const posts={facebook:'https://www.facebook.com/demo/posts/123',x:'https://x.com
 const profiles={facebook:'https://facebook.com/demo',x:'https://x.com/demo',instagram:'https://instagram.com/demo/'};
 const slug='claude-ultra-free-for-6-months-open-source';
 const fixture={id:'c7841ab4-758e-4b2a-a17f-2a2bcbec922b',title:'Claude Ultra Free for 6 Months (Open Source)',slug,category:'Software',summary:'Example resource description',tags:['Free'],image_url:'https://example.com/resource.jpg',delivery:'link',price_type:'free',currency:'BDT',download_count:0};
-const settings=Object.fromEntries(Object.keys(posts).map(k=>[k,{enabled:true,post:posts[k],profile:profiles[k],actions:SA.platforms[k].actions}]));
+const settings=Object.fromEntries(Object.keys(posts).map(k=>[k,{enabled:true,post:'',profile:profiles[k],actions:SA.platforms[k].actions}]));
 assert.equal(SA.postKey('https://twitter.com/another/status/123?s=20','x'),SA.postKey(posts.x,'x'));
 assert.equal(SA.postKey('https://m.facebook.com/demo/posts/123/?mibextid=q','facebook'),SA.postKey(posts.facebook,'facebook'));
 assert.equal(SA.postKey('https://www.instagram.com/p/AbC123/?igsh=q','instagram'),SA.postKey(posts.instagram,'instagram'));
@@ -47,6 +47,7 @@ const server=http.createServer((req,res)=>{
     const share=SA.share(slug,key,origin);
     const metadata=await (await page.request.get(share)).text();
     assert(metadata.includes('property="og:title" content="'+fixture.title+'"'));
+    assert(metadata.indexOf('location.replace')<metadata.indexOf('</head>'));assert(!metadata.includes('setTimeout(function(){location.replace'));
     assert(metadata.includes('property="og:url" content="https://torquelabs.app/s/claude-'+({facebook:'f',x:'x',instagram:'i'}[key])+'.html"'));
     async function identity(){
       await page.locator('#gn').waitFor();
@@ -56,7 +57,7 @@ const server=http.createServer((req,res)=>{
       await page.locator('#ge').fill('not-an-email');await page.locator('#gs').click();assert(await page.locator('#ge').isVisible());
       await page.locator('#ge').fill('visitor@example.edu');await page.locator('#gs').click();
       await page.locator('[data-sa-get]').waitFor();assert.equal(await page.locator('#dlg .tl-stepper').getAttribute('aria-label'),'Step 3 of 3');assert.equal(await page.locator('#dlg [aria-current=step] .tl-step-name').innerText(),'Follow');assert.equal(await page.locator('#dlg .tl-step.is-done').count(),2);
-      assert(await page.locator('#dlg').evaluate(x=>x.classList.contains('fx')));
+      assert(await page.locator('#dlg').evaluate(x=>x.classList.contains('fx')));assert.equal(await page.locator('#dlg').evaluate(x=>getComputedStyle(x,'::after').display),'none');
       assert.equal(claims.length,0);
     }
     await page.goto(share);await identity();
@@ -75,7 +76,7 @@ const server=http.createServer((req,res)=>{
     await page.reload();await identity();assert(await page.locator('[data-sa-get]').isEnabled());
     if(viewport.width===375){const rect=await page.locator('.sa-flow').boundingBox();assert(rect.width<=375);assert(await page.locator('[data-sa-get]').isVisible());}
     await page.locator('[data-sa-get]').click();await page.getByRole('link',{name:/Open Claude/}).waitFor();
-    assert.equal(claims.length,1);assert.equal(claims[0].p_source,key);assert(events.some(e=>e.p_event==='follow_click'));if(key!=='facebook')assert(events.some(e=>e.p_event==='like_click'));
+    assert.equal(claims.length,1);assert.equal(claims[0].p_source,key);assert(events.some(e=>e.p_event==='follow_click'));assert(!events.some(e=>e.p_event==='like_click'||e.p_event==='repost_click'));
     assert.deepEqual(errors,[]);await context.close();
     console.log('PASS',key,viewport.width,'ordered clicks, return, reload, claim, source, layout');
    }
@@ -84,7 +85,7 @@ const server=http.createServer((req,res)=>{
     const c=await browser.newContext({viewport:{width:390,height:844}}),p=await c.newPage(),data={...fixture,delivery,social_access:settings};
     await c.route('**/*',async r=>{const u=new URL(r.request().url());if(u.origin===origin)return r.continue();if(r.request().method()==='OPTIONS')return r.fulfill({status:204,headers:{'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'*','Access-Control-Allow-Methods':'GET, POST, OPTIONS'}});if(u.pathname.endsWith('/resources'))return r.fulfill({headers:{'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'*','Access-Control-Allow-Methods':'GET, POST, OPTIONS'},json:[data]});if(u.pathname.endsWith('/record_resource_social_event'))return r.fulfill({headers:{'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'*','Access-Control-Allow-Methods':'GET, POST, OPTIONS'},json:null});if(u.pathname.endsWith('/claim_resource_with_source'))return r.fulfill({headers:{'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'*','Access-Control-Allow-Methods':'GET, POST, OPTIONS'},json:{delivery,link_url:'https://example.com/claim',file_path:'folder/test.zip',file_name:'test.zip',body:'Text prompt'}});return r.fulfill({body:''});});
     // Unconfigured platform uses direct flow; source still attributed.
-    data.social_access={};await p.goto(origin+'/?source=facebook#p-'+slug);await p.locator('[data-get]').last().waitFor();assert.equal(await p.locator('[data-sa-get]').count(),0);await p.locator('#dlg [data-get]').click();await p.locator('#gn').fill('QA Visitor');await p.locator('#gf button[type=submit]').click();await p.locator('#ge').fill('visitor@example.edu');await p.locator('#gs').click();
+    data.social_access={};await p.goto(origin+'/?source=facebook#p-'+slug);await p.locator('[data-get]').last().waitFor();assert.equal(await p.locator('#dlg .rimg').evaluate(x=>getComputedStyle(x).maskImage),'none');assert.equal(await p.locator('[data-sa-get]').count(),0);await p.locator('#dlg [data-get]').click();await p.locator('#gn').fill('QA Visitor');await p.locator('#gf button[type=submit]').click();await p.locator('#ge').fill('visitor@example.edu');await p.locator('#gs').click();
     if(delivery==='link')await p.getByRole('link',{name:/Open Claude/}).waitFor();if(delivery==='file')await p.getByRole('link',{name:/Download test.zip/}).waitFor();if(delivery==='text')await p.locator('#gc').waitFor();
     data.social_access=settings;await p.goto(origin+'/r/'+slug+'/');await p.locator('#dlg [data-get]').waitFor();assert.equal(new URL(p.url()).hash,'#p-'+slug);
     await p.goto(origin+'/#p-'+slug);await p.locator('#dlg [data-get]').waitFor();assert.equal(await p.locator('[data-sa-get]').count(),0);
@@ -92,6 +93,10 @@ const server=http.createServer((req,res)=>{
     console.log('PASS',delivery,'delivery, missing config, direct link, gate remains locked');await c.close();
   }
 
+  // A social crawler receives resource-specific metadata and still stays on the short share page.
+  const crawler=await browser.newContext({userAgent:'facebookexternalhit/1.1'}),crawlPage=await crawler.newPage();await crawler.route('**/*',r=>new URL(r.request().url()).origin===origin?r.continue():r.fulfill({body:''}));
+  const short=SA.share(slug,'facebook',origin);await crawlPage.goto(short);await crawlPage.getByRole('heading',{name:fixture.title}).waitFor();assert.equal(crawlPage.url(),short);await crawler.close();
+  console.log('PASS social crawler metadata remains available; normal browser redirects immediately');
   // Exercise the actual admin page against a mocked Supabase client.
   const adminContext=await browser.newContext({viewport:{width:1280,height:850},permissions:['clipboard-read','clipboard-write']});
   const admin=await adminContext.newPage();let adminErrors=[];admin.on('pageerror',e=>adminErrors.push(e.message));
@@ -104,7 +109,7 @@ const server=http.createServer((req,res)=>{
     }
     return r.fulfill({body:''});
   });
-  await admin.goto(origin+'/admin/index.html#resources');await admin.getByRole('button',{name:'Share links',exact:true}).click();
+  await admin.goto(origin+'/admin/index.html#resources');await admin.getByRole('button',{name:'Copy link',exact:true}).click();
   await admin.locator('.share-link-dialog[open]').waitFor();assert.equal(await admin.locator('.share-link-row').count(),4);
   for(const k of ['facebook','x','instagram','direct'])assert.equal(await admin.locator('[data-share-key="'+k+'"] a').getAttribute('href'),SA.share(slug,k,origin,fixture.id));
   await admin.getByRole('button',{name:'Copy Facebook link'}).click();assert.equal(await admin.evaluate(()=>navigator.clipboard.readText()),SA.share(slug,'facebook',origin,fixture.id));
@@ -122,15 +127,15 @@ const server=http.createServer((req,res)=>{
   console.log('PASS Email Verifier admin navigation and dashboard');
   await admin.locator('[data-view="resources"]').click();
   await admin.getByRole('button',{name:'Edit',exact:true}).click();
-  await admin.locator('#sa-x-post').waitFor();assert.equal(await admin.locator('#sa-x-post').inputValue(),posts.x);assert(await admin.locator('#sa-x-enabled').isChecked());
+  await admin.locator('#sa-x-profile').waitFor();assert.equal(await admin.locator('#sa-x-profile').inputValue(),profiles.x);assert.equal(await admin.locator('#sa-x-post,#sa-x-like,#sa-x-repost').count(),0);assert(await admin.locator('#sa-x-enabled').isChecked());
   await admin.getByText('Follow clicks',{exact:true}).waitFor();
   await admin.locator('#sa-x-copy').click();await admin.getByText('Unlock link created and copied.',{exact:false}).waitFor();
   assert.equal(await admin.evaluate(()=>navigator.clipboard.readText()),SA.share(slug,'x',origin));
   await admin.locator('#sa-x-preview').click();await admin.locator('[data-sa-preview-name]').fill('QA Visitor');await admin.locator('.sa-preview form button[type=submit]').click();await admin.locator('[data-sa-preview-email]').fill('visitor@example.edu');await admin.locator('.sa-preview form button[type=submit]').click();await admin.locator('.sa-preview [data-sa-get]').waitFor();
   for(const action of SA.platforms.x.actions){const popupPromise=adminContext.waitForEvent('page');await admin.locator('.sa-preview a[data-sa-action="'+action+'"]').click();const popup=await popupPromise;await popup.close();await admin.evaluate(()=>window.dispatchEvent(new Event('focus')));}
   await admin.locator('.sa-preview [data-sa-get]').click();await admin.getByText(/Preview complete/).waitFor();
-  await admin.locator('#sa-x-post').fill('https://wrong.example/post');await admin.locator('#save').click();await admin.getByText(/enter a valid original post URL/).waitFor();
-  await admin.locator('#sa-x-post').fill(posts.x);await admin.locator('#sa-x-like').uncheck();await admin.locator('#save').click();await admin.waitForFunction(()=>window.__savedSocial&&!window.__savedSocial.x.actions.includes('like'));assert.equal(await admin.evaluate(()=>window.__savedSocial.x.actions.includes('like')),false);
+  await admin.locator('#sa-x-profile').fill('https://wrong.example/post');await admin.locator('#save').click();await admin.getByText(/enter a valid profile URL/).waitFor();
+  await admin.locator('#sa-x-profile').fill('https://x.com/another');await admin.locator('#save').click();await admin.waitForFunction(()=>window.__savedSocial&&window.__savedSocial.x.profile==='https://x.com/another');assert.deepEqual(await admin.evaluate(()=>window.__savedSocial.x.actions),['follow']);
   await admin.locator('.share-link-dialog[open]').waitFor();assert.equal(await admin.locator('.share-link-row').count(),4);assert.deepEqual(adminErrors,[]);console.log('PASS admin: edit config, stats, copy share link, preview, validation, save');await adminContext.close();
 
   const demoContext=await browser.newContext({viewport:{width:375,height:667}}),demo=await demoContext.newPage();
