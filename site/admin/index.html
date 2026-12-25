@@ -516,9 +516,9 @@ body.drawer-on{overflow:hidden}
       +'<div class="sa-admin-buttons"><button type="button" class="btn ghost" id="sa-'+k+'-copy">Create Unlock Link</button><button type="button" class="btn ghost" id="sa-'+k+'-preview">Preview Flow</button></div><p class="hint" id="sa-'+k+'-message" aria-live="polite"></p></div>';
   }).join('');
   function readSocial() {
-    var out={};
+    var out={},eligible=radio("price")!=="paid"&&radio("del")!=="none";
     socialKeys.forEach(function(k){
-      var c={enabled:$("sa-"+k+"-enabled").checked,post:$("sa-"+k+"-post").value.trim(),profile:$("sa-"+k+"-profile").value.trim(),actions:SA.platforms[k].actions.filter(function(a){return $("sa-"+k+"-"+a).checked;})};
+      var c={enabled:eligible&&$("sa-"+k+"-enabled").checked,post:$("sa-"+k+"-post").value.trim(),profile:$("sa-"+k+"-profile").value.trim(),actions:SA.platforms[k].actions.filter(function(a){return $("sa-"+k+"-"+a).checked;})};
       out[k]=c;
     });
     return out;
@@ -540,7 +540,7 @@ body.drawer-on{overflow:hidden}
   function setSocial(p) {
     socialKeys.forEach(function(k){
       var c=SA.config(p&&p.social_access,k);
-      $("sa-"+k+"-enabled").checked=c.enabled;
+      $("sa-"+k+"-enabled").checked=c.enabled||(k==="facebook"&&!(p&&p.social_access&&Object.prototype.hasOwnProperty.call(p.social_access,k))&&(!p||(p.price_type!=="paid"&&p.delivery!=="none")));
       $("sa-"+k+"-post").value=c.post;
       $("sa-"+k+"-profile").value=c.profile||(k==='facebook'?'https://www.facebook.com/profile.php?id=61578837823777':'');
       SA.platforms[k].actions.forEach(function(a){$("sa-"+k+"-"+a).checked=c.actions.includes(a);});
@@ -764,6 +764,27 @@ body.drawer-on{overflow:hidden}
     rows.forEach(function (x) { var o = el("option", "", x.title); o.value = x.id; ar.appendChild(o); }); ar.value = cur;
     renderList(); renderOverview();
   }
+  function openShareLinks(p) {
+    var former=document.activeElement,dialog=el("dialog","share-link-dialog");dialog.setAttribute("aria-label","Share links");
+    var top=el("div","share-link-top");var headings=el("div");headings.appendChild(el("h3","","Share links"));headings.appendChild(el("p","",p.title));top.appendChild(headings);
+    var close=el("button","btn ghost","Close");close.type="button";close.onclick=function(){dialog.close();};top.appendChild(close);dialog.appendChild(top);
+    if(!p.published)dialog.appendChild(el("p","hint","This resource is hidden. Its links will work after publishing."));
+    var list=el("div","share-link-list");
+    socialKeys.concat("direct").forEach(function(k){
+      var url=SA.share(p.slug,k,location.origin,p.id),row=el("div","share-link-row");row.dataset.shareKey=k;
+      var label=k==="direct"?"Normal link":SA.platforms[k].name,link=el("a","share-link-url",url);
+      link.href=url;link.target="_blank";link.rel="noopener noreferrer";
+      var info=el("div","share-link-info"),head=el("div","share-link-label");head.appendChild(el("strong","",label));
+      var active=k!=="direct"&&p.price_type!=="paid"&&p.delivery!=="none"&&SA.usable(SA.config(p.social_access,k),k);
+      head.appendChild(el("span","share-link-status "+(active?"active":""),k==="direct"?"No unlock":active?"Unlock enabled":"No unlock · configure"));
+      info.appendChild(head);info.appendChild(link);row.appendChild(info);
+      var copy=el("button","btn ghost","Copy");copy.type="button";copy.setAttribute("aria-label","Copy "+label+" link");copy.onclick=async function(){try{await navigator.clipboard.writeText(url);copy.textContent="Copied";}catch{window.prompt("Copy link",url);}};row.appendChild(copy);list.appendChild(row);
+    });
+    dialog.appendChild(list);
+    var edit=el("button","btn ghost","Configure social access");edit.type="button";edit.onclick=function(){dialog.close();startEdit(p);};dialog.appendChild(edit);
+    dialog.addEventListener("close",function(){dialog.remove();former&&former.isConnected&&former.focus();});
+    document.body.appendChild(dialog);dialog.showModal();
+  }
   function renderList() {
     var q = $("filter").value.trim().toLowerCase(), body = $("items"); body.textContent = "";
     var last = {}; leads.forEach(function (l) { if (l.resource_id && (!last[l.resource_id] || l.created_at > last[l.resource_id])) last[l.resource_id] = l.created_at; });
@@ -777,7 +798,7 @@ body.drawer-on{overflow:hidden}
       var td = el("td"), rn = el("div", "rn"), th;
       if (p.image_url) { th = el("img", "thumb"); th.src = p.image_url; th.alt = ""; } else th = el("div", "thumb", p.category);
       var nm = el("div"); nm.appendChild(el("b", "", p.title));
-      var sm = el("small", "", p.category + " · "); var lk = el("a", "", "View on site"); lk.href = SA.share(p.slug,"direct"); lk.target = "_blank"; lk.rel = "noopener"; sm.appendChild(lk); nm.appendChild(sm);
+      var sm = el("small", "", p.category + " · "); var lk = el("a", "", "View on site"); lk.href = SA.share(p.slug,"direct",location.origin,p.id); lk.target = "_blank"; lk.rel = "noopener"; sm.appendChild(lk); nm.appendChild(sm);
       rn.appendChild(th); rn.appendChild(nm); td.appendChild(rn); tr.appendChild(td);
       tr.appendChild(el("td", "", ({ link: "Link", file: "File", text: "Text", none: "Coming soon" })[p.delivery] || ""));
       tr.appendChild(el("td", "n", money(p) || "Free"));
@@ -785,7 +806,7 @@ body.drawer-on{overflow:hidden}
       tr.appendChild(el("td", "n", last[p.id] ? ago(last[p.id]) : "Never"));
       var st = el("td", "st"); st.appendChild(el("span", "tag " + (p.published ? "on" : "off"), p.published ? "Live" : "Hidden")); tr.appendChild(st);
       var at = el("td"), acts = el("div", "acts");
-      var cp = el("button", "btn ghost", "Copy link"); cp.type = "button"; cp.title = "Copy this resource share link"; cp.onclick = function () { var url = SA.share(p.slug,"direct"); if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(function () { note("formMsg", "Resource link copied: " + url, true); }).catch(function () { window.prompt("Copy this resource link", url); }); else window.prompt("Copy this resource link", url); };
+      var cp = el("button", "btn ghost", "Share links"); cp.type = "button"; cp.title = "View all four resource links"; cp.onclick = function () { openShareLinks(p); };
       var tg = el("button", "btn ghost", p.published ? "Hide" : "Show"); tg.type = "button"; tg.title = p.published ? "Take it off the website" : "Put it back on the website"; tg.onclick = function () { toggleLive(p, tg); };
       var ed = el("button", "btn ghost", "Edit"); ed.type = "button"; ed.onclick = function () { startEdit(p); };
       var del = el("button", "btn danger", "Delete"); del.type = "button"; del.onclick = function () { remove(p); };
@@ -945,7 +966,7 @@ body.drawer-on{overflow:hidden}
       if (oldFile && oldFile !== cdata.file_path) sb.storage.from("resource-files").remove([oldFile]);
       if (oldGuide && oldGuide !== cdata.guide_path) sb.storage.from("resource-files").remove([oldGuide]);
       note("resMsg", (editing ? '"' + data.title + '" is updated.' : '"' + data.title + '" is saved.') + (data.published ? " It's on the website now." : " It's hidden for now."), true);
-      closeDrawer(); resetForm(); load();
+      closeDrawer(); resetForm(); await load(); openShareLinks(r.data);
     } catch (err) {
       uploaded.forEach(function (u) { sb.storage.from(u[0]).remove([u[1]]); });
       note("formMsg", "Could not save: " + (err.message || err));

@@ -154,13 +154,20 @@
     window.addEventListener('focus',onReturn);document.addEventListener('visibilitychange',onVisibility);window.addEventListener('storage',onStorage);container.addEventListener('keydown',onKey);
     render();return dispose;
   }
+  function stepper(step,total=3){
+    const names=total===2?['Name','Email']:['Name','Email','Follow'];
+    return '<ol class="tl-stepper" aria-label="Step '+step+' of '+total+'">'+names.map((name,i)=>{
+      const n=i+1,done=n<step,current=n===step;
+      return '<li class="tl-step '+(done?'is-done':current?'is-current':'is-next')+'" '+(current?'aria-current="step"':'')+'><span class="tl-step-dot" aria-hidden="true">'+(done?'✓':n)+'</span><span class="tl-step-name">'+name+'</span></li>';
+    }).join('')+'</ol>';
+  }
   function mountPreview(container,resource,key,c,options={}){
     let name='',email='',disposeSocial=null,disposed=false;
     const dispose=()=>{disposed=true;disposeSocial?.();};
     function shell(step,body){
       if(disposed)return;
       let img='';try{const u=new URL(resource.image);if(['http:','https:','blob:'].includes(u.protocol))img=u.href;}catch{}
-      container.innerHTML='<section class="sa-preview-frame '+(img?'has-image':'')+'"><div class="sa-preview-art" aria-hidden="true"></div><div class="sa-preview-body"><div class="sa-preview-top"><span class="sa-preview-step">Step '+step+' of 3</span><button class="sa-preview-x" aria-label="Close preview" type="button">×</button></div><h3>'+esc(resource.title)+'</h3>'+body+'</div></section>';
+      container.innerHTML='<section class="sa-preview-frame '+(img?'has-image':'')+'"><div class="sa-preview-art" aria-hidden="true"></div><div class="sa-preview-body"><div class="sa-preview-top">'+stepper(step,3)+'<button class="sa-preview-x" aria-label="Close preview" type="button">×</button></div><h3>'+esc(resource.title)+'</h3>'+body+'</div></section>';
       if(img)container.querySelector('.sa-preview-art').style.backgroundImage='url('+JSON.stringify(img)+')';
       container.querySelector('.sa-preview-x').onclick=()=>{dispose();options.onClose?.();};
     }
@@ -169,7 +176,7 @@
     function step3(){shell(3,'<div data-preview-gate></div>');disposeSocial=mount(container.querySelector('[data-preview-gate]'),resource,key,c,{preview:true,inline:true,demoTarget:options.demoTarget,onBack:()=>{disposeSocial?.();step2();},onGet:()=>{dispose();options.onGet?.();}});}
     step1();return dispose;
   }
-  const api={platforms,isPlatform,postKey,profileOK,config,usable,share,resourceCode,compactRoute,label,mount,mountPreview};
+  const api={platforms,isPlatform,postKey,profileOK,config,usable,share,resourceCode,compactRoute,label,mount,mountPreview,stepper};
   root.TLSocial=api;
   if(typeof module!=='undefined'&&module.exports) module.exports=api;
 })(typeof window==='undefined'?globalThis:window);

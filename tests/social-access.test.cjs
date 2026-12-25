@@ -50,12 +50,12 @@ const server=http.createServer((req,res)=>{
     assert(metadata.includes('property="og:url" content="https://torquelabs.app/s/claude-'+({facebook:'f',x:'x',instagram:'i'}[key])+'.html"'));
     async function identity(){
       await page.locator('#gn').waitFor();
-      assert.equal(await page.locator('.crumb').last().innerText(),'Step 1 of 3');
+      assert.equal(await page.locator('#dlg .tl-stepper').getAttribute('aria-label'),'Step 1 of 3');assert.equal(await page.locator('#dlg [aria-current=step] .tl-step-name').innerText(),'Name');assert.equal(await page.locator('#dlg .tl-step.is-done').count(),0);
       await page.locator('#gn').fill('QA Visitor');await page.locator('#gf button[type=submit]').click();
-      assert.equal(await page.locator('.crumb').last().innerText(),'Step 2 of 3');
+      assert.equal(await page.locator('#dlg .tl-stepper').getAttribute('aria-label'),'Step 2 of 3');assert.equal(await page.locator('#dlg [aria-current=step] .tl-step-name').innerText(),'Email');assert.equal(await page.locator('#dlg .tl-step.is-done').count(),1);
       await page.locator('#ge').fill('not-an-email');await page.locator('#gs').click();assert(await page.locator('#ge').isVisible());
       await page.locator('#ge').fill('visitor@example.edu');await page.locator('#gs').click();
-      await page.locator('[data-sa-get]').waitFor();assert.equal(await page.locator('.crumb').last().innerText(),'Step 3 of 3');
+      await page.locator('[data-sa-get]').waitFor();assert.equal(await page.locator('#dlg .tl-stepper').getAttribute('aria-label'),'Step 3 of 3');assert.equal(await page.locator('#dlg [aria-current=step] .tl-step-name').innerText(),'Follow');assert.equal(await page.locator('#dlg .tl-step.is-done').count(),2);
       assert(await page.locator('#dlg').evaluate(x=>x.classList.contains('fx')));
       assert.equal(claims.length,0);
     }
@@ -104,7 +104,12 @@ const server=http.createServer((req,res)=>{
     }
     return r.fulfill({body:''});
   });
-  await admin.goto(origin+'/admin/index.html#resources');await admin.getByRole('button',{name:'Edit',exact:true}).click();
+  await admin.goto(origin+'/admin/index.html#resources');await admin.getByRole('button',{name:'Share links',exact:true}).click();
+  await admin.locator('.share-link-dialog[open]').waitFor();assert.equal(await admin.locator('.share-link-row').count(),4);
+  for(const k of ['facebook','x','instagram','direct'])assert.equal(await admin.locator('[data-share-key="'+k+'"] a').getAttribute('href'),SA.share(slug,k,origin,fixture.id));
+  await admin.getByRole('button',{name:'Copy Facebook link'}).click();assert.equal(await admin.evaluate(()=>navigator.clipboard.readText()),SA.share(slug,'facebook',origin,fixture.id));
+  await admin.locator('.share-link-dialog').getByRole('button',{name:'Close',exact:true}).click();
+  await admin.getByRole('button',{name:'Edit',exact:true}).click();
   await admin.locator('#sa-x-post').waitFor();assert.equal(await admin.locator('#sa-x-post').inputValue(),posts.x);assert(await admin.locator('#sa-x-enabled').isChecked());
   await admin.getByText('Follow clicks',{exact:true}).waitFor();
   await admin.locator('#sa-x-copy').click();await admin.getByText('Unlock link created and copied.',{exact:false}).waitFor();
@@ -114,10 +119,10 @@ const server=http.createServer((req,res)=>{
   await admin.locator('.sa-preview [data-sa-get]').click();await admin.getByText(/Preview complete/).waitFor();
   await admin.locator('#sa-x-post').fill('https://wrong.example/post');await admin.locator('#save').click();await admin.getByText(/enter a valid original post URL/).waitFor();
   await admin.locator('#sa-x-post').fill(posts.x);await admin.locator('#sa-x-like').uncheck();await admin.locator('#save').click();await admin.waitForFunction(()=>window.__savedSocial&&!window.__savedSocial.x.actions.includes('like'));assert.equal(await admin.evaluate(()=>window.__savedSocial.x.actions.includes('like')),false);
-  assert.deepEqual(adminErrors,[]);console.log('PASS admin: edit config, stats, copy share link, preview, validation, save');await adminContext.close();
+  await admin.locator('.share-link-dialog[open]').waitFor();assert.equal(await admin.locator('.share-link-row').count(),4);assert.deepEqual(adminErrors,[]);console.log('PASS admin: edit config, stats, copy share link, preview, validation, save');await adminContext.close();
 
   const demoContext=await browser.newContext({viewport:{width:375,height:667}}),demo=await demoContext.newPage();
-  await demo.goto(origin+'/test-unlock/index.html?s=f');await demo.locator('[data-sa-preview-name]').fill('QA Visitor');await demo.locator('form button[type=submit]').click();await demo.locator('[data-sa-preview-email]').fill('visitor@example.edu');await demo.locator('form button[type=submit]').click();assert(await demo.locator('[data-sa-get]').isDisabled());
+  await demo.goto(origin+'/test-unlock/index.html?s=f');assert.equal(await demo.locator('.tl-stepper').getAttribute('aria-label'),'Step 1 of 3');await demo.locator('[data-sa-preview-name]').fill('QA Visitor');await demo.locator('form button[type=submit]').click();await demo.locator('[data-sa-preview-email]').fill('visitor@example.edu');await demo.locator('form button[type=submit]').click();assert(await demo.locator('[data-sa-get]').isDisabled());
   for(const action of ['follow']){const popupPromise=demoContext.waitForEvent('page');await demo.locator('a[data-sa-action="'+action+'"]').click();const popup=await popupPromise;await popup.getByRole('button',{name:'Return to unlock'}).click();await demo.evaluate(()=>window.dispatchEvent(new Event('focus')));}
   await demo.locator('[data-sa-get]').click();await demo.getByRole('heading',{name:'✓ Resource unlocked'}).waitFor();
   await demo.getByRole('button',{name:'Test again'}).click();assert(await demo.locator('[data-sa-preview-name]').isVisible());
