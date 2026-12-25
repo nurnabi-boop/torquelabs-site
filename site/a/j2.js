@@ -63,17 +63,21 @@ const sourceFromLink=()=>{const s=new URLSearchParams(location.search).get('sour
 const getRes=(p,source='direct')=>{
  track(p,source,'visit');
  const u=usr(),kind=p.pt=='paid'?'order':p.del=='none'?'list':'get';
- const intro=kind=='order'?'Leave your name and email and we will get in touch about your order.':kind=='list'?'Leave your name and email and we will tell you when it is ready.':'Add your name, then your email, and it is yours.';
+ const c=source!=='direct'&&kind==='get'?social.config(p.social,source):null;
+ const locked=!!(c&&social.usable(c,source)),total=locked?3:2;
+ const intro=kind=='order'?'Leave your name and email and we will get in touch about your order.':kind=='list'?'Leave your name and email and we will tell you when it is ready.':locked?'Add your name and email, then follow my profile to unlock.':'Add your name, then your email, and it is yours.';
  const last=kind=='order'?'Send order request':kind=='list'?'Join the list':p.del=='text'?'Get the prompt':p.del=='link'?'Get the link':'Download';
- let name=u.n||'';
- const s1=()=>{fill(rhead(p.n,'Step 1 of 2')+'<p class="lead" style="margin-top:6px;font-size:16px">'+intro+'</p><form id="gf" novalidate><label class="f">Your name<input id="gn" autocomplete="name" required value="'+esc(name)+'"></label><p class="err" id="gerr"></p><button class="btn" type="submit">Next<i>'+A+'</i></button></form>',p);
+ let name=u.n||'',email=u.m||'';
+ const claim=async()=>{const body={p_resource:p.rid,p_name:name,p_email:email};const r=kind==='get'?await rpc('claim_resource_with_source',Object.assign(body,{p_source:source,p_visitor:socialVisitor})):await rpc('request_resource',body);store.set('tl-user',JSON.stringify({n:name,m:email}));done(p,r,name,email)};
+ const s1=()=>{fill(rhead(p.n,'Step 1 of '+total)+'<p class="lead" style="margin-top:6px;font-size:16px">'+intro+'</p><form id="gf" novalidate><label class="f">Your name<input id="gn" autocomplete="name" required value="'+esc(name)+'"></label><p class="err" id="gerr"></p><button class="btn" type="submit">Next<i>'+A+'</i></button></form>',p);
   $('gf').addEventListener('submit',e=>{e.preventDefault();const n=$('gn').value.trim();if(n.length<2){$('gerr').textContent='Please add your name.';return}name=n;s2()})};
- const s2=()=>{fill(rhead(p.n,'Step 2 of 2')+'<p class="lead" style="margin-top:6px;font-size:16px">Thanks, '+esc(name)+'. Now add your email.</p><form id="gf" novalidate><label class="f">Your email<input id="ge" type="email" autocomplete="email" required value="'+esc(u.m||'')+'"></label><p class="err" id="gerr"></p><div class="acts2"><button class="btn" type="submit" id="gs">'+esc(last)+'<i>'+(p.del=='file'&&kind=='get'?DL:A)+'</i></button><button class="btn ghost" type="button" id="gb">Back</button></div></form>',p);
+ const s2=()=>{fill(rhead(p.n,'Step 2 of '+total)+'<p class="lead" style="margin-top:6px;font-size:16px">Thanks, '+esc(name)+'. Now add your email.</p><form id="gf" novalidate><label class="f">Your email<input id="ge" type="email" autocomplete="email" required value="'+esc(email)+'"></label><p class="err" id="gerr"></p><div class="acts2"><button class="btn" type="submit" id="gs">'+esc(locked?'Next':last)+'<i>'+(p.del=='file'&&kind=='get'&&!locked?DL:A)+'</i></button><button class="btn ghost" type="button" id="gb">Back</button></div></form>',p);
   $('gb').addEventListener('click',s1);
-  $('gf').addEventListener('submit',async e=>{e.preventDefault();const m=$('ge').value.trim();const iss=emailIssue(m);if(iss){mailErr(iss);return}
+  $('gf').addEventListener('submit',async e=>{e.preventDefault();const m=$('ge').value.trim();const iss=emailIssue(m);if(iss){mailErr(iss);return}email=m;if(locked){s3();return}
    const b=$('gs');b.disabled=true;$('gerr').textContent='';
-   try{const body={p_resource:p.rid,p_name:name,p_email:m};const r=kind=='get'?await rpc('claim_resource_with_source',Object.assign(body,{p_source:source,p_visitor:socialVisitor})):await rpc('request_resource',body);store.set('tl-user',JSON.stringify({n:name,m}));done(p,r,name,m)}
-   catch(err){b.disabled=false;if(/correct email/i.test(err.message||''))mailErr({bad:1});else $('gerr').textContent='That did not go through. Please try again in a moment.'}})};
+   try{await claim()}catch(err){b.disabled=false;if(/correct email/i.test(err.message||''))mailErr({bad:1});else $('gerr').textContent='That did not go through. Please try again in a moment.'}})};
+ const s3=()=>{fill(rhead(p.n,'Step 3 of 3')+'<div id="sa-inline"></div>',p);
+   socialDispose=social.mount($('sa-inline'),{id:p.rid,title:p.n},source,c,{inline:true,onBack:s2,onGet:claim,onEvent:e=>track(p,source,e),buttonLabel:'Unlock Resource'});};
  s1();
 };
 const done=(p,r,n,m)=>{
@@ -96,12 +100,7 @@ const openRes=s=>{
   const source=sourceFromLink();track(p,source,'visit');
   if(source!=='direct'&&p.pt!=='paid'&&p.del!=='none'){
    const c=social.config(p.social,source);
-   if(social.usable(c,source)){
-    if(ov.hidden){lastFocus=document.activeElement;ov.hidden=false;document.body.style.overflow='hidden'}
-    stopSocial();dlg.classList.remove('fx');dlg.classList.add('sa-dialog');
-    socialDispose=social.mount(dlg,{id:p.rid,title:p.n,description:p.d,image:p.img},source,c,{onGet:()=>getRes(p,source),onClose:close,onEvent:e=>track(p,source,e)});
-    return;
-   }
+   if(social.usable(c,source))return getRes(p,source);
   }
   return showRes(p);
  }

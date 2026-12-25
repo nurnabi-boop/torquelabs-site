@@ -56,3 +56,34 @@
 .sa-meter{display:flex;align-items:center;gap:12px;font-size:12px;font-weight:600;color:#536b48}
 .sa-meter-track{height:6px;flex:1;background:#e5ece1;border-radius:8px;overflow:hidden}.sa-meter-track span{height:100%;display:block;background:#79bf4d;border-radius:8px;transition:width .18s}
 .sa-action.active{border-color:#90c76b;background:#f2f9eb}.sa-action.done{background:#edf8e7;border-color:#c9e4bc}.sa-action.locked{opacity:.55;cursor:not-allowed;background:#f4f5f2}.sa-return{width:100%;margin:0 0 12px}
+
+/* Step 3 lives inside the original resource dialog, not a separate modal. */
+.sa-inline{background:transparent;border-radius:0;font:inherit;padding:0;margin-top:8px}
+.sa-inline-intro{font-size:16px;line-height:1.5;color:#3c4636;margin:0 0 14px}
+.sa-inline .sa-actions{margin:12px 0;gap:8px}
+.sa-inline .sa-action{background:#fff;border-color:#dce7d3}
+.sa-inline .sa-action.active{border-color:#a9c89a;background:#f5fbef}.sa-inline .sa-action.done{background:#ecf7e5}
+.sa-inline-buttons{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+.sa-inline .sa-primary,.sa-preview-body .sa-primary{background:var(--g,#163300);color:white;width:auto;min-height:46px;padding:10px 18px;border-radius:10px;font-size:14px;display:inline-flex}
+.sa-inline .sa-primary:not(:disabled):hover,.sa-preview-body .sa-primary:not(:disabled):hover{background:#28520e}
+.sa-inline .sa-primary:disabled,.sa-preview-body .sa-primary:disabled{background:#e5e9e1;color:#6d7668}
+.sa-inline .sa-back,.sa-preview-body .sa-secondary{background:#fff;border-color:#dce7d3;min-height:46px}
+.sa-inline .sa-return{margin-bottom:8px;width:auto;display:block}
+.sa-inline .sa-disclaimer,.sa-inline .sa-status{margin:8px 0;line-height:1.4}
+.sa-inline .sa-error:empty{display:none}
+.dlg.fx:has(.sa-inline){overflow:auto;max-height:calc(100dvh - 32px)}
+.sa-preview-panel{width:min(900px,100%);max-height:calc(100dvh - 24px)}
+.sa-preview-frame{position:relative;isolation:isolate;min-height:350px;background:white;overflow:hidden;color:#14270e;border-radius:20px}
+.sa-preview-art{position:absolute;inset:0 0 0 auto;width:60%;z-index:-2;background:center/cover no-repeat}
+.sa-preview-frame.has-image::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#fff 0%,#fff 44%,#ffffffe6 56%,#ffffff80 72%,#fff0 92%)}
+.sa-preview-body{padding:40px 48px;max-width:58%;font:16px/1.5 Outfit,system-ui,sans-serif}
+.sa-preview-frame:not(.has-image) .sa-preview-body{max-width:100%}
+.sa-preview-body h3{font:600 26px/1.25 "Instrument Sans",system-ui,sans-serif;letter-spacing:-.035em;margin:14px 0 10px}
+.sa-preview-body>p{margin:0 0 14px;color:#3c4636}
+.sa-preview-top{display:flex;align-items:center;justify-content:space-between}
+.sa-preview-step{border:1px solid #dde4d6;border-radius:999px;padding:5px 14px;font-size:13px;color:#5f6b58}
+.sa-preview-x{position:absolute;right:20px;top:20px;background:#fff;border:1px solid #e3e9df;border-radius:10px;width:42px;height:42px;color:#163300;cursor:pointer;font:22px system-ui}
+.sa-preview-body form label{display:block;color:#5f6b58;font-size:14px}
+.sa-preview-body form input{display:block;width:100%;padding:12px 14px;margin-top:6px;border:1px solid #cbdac2;border-radius:10px;font:16px system-ui;color:#14270e;background:#fff}
+.sa-preview-body form input:focus{outline:2px solid #2f6b0f;outline-offset:1px}
+@media(max-width:760px){.sa-preview-body{max-width:100%;padding:28px 24px}.sa-preview-art{width:100%;height:220px;inset:0}.sa-preview-frame.has-image::before{background:linear-gradient(180deg,#ffffffb3 0,#ffffffe6 120px,#fff 220px)}.sa-preview-body h3{font-size:24px;padding-right:28px}.sa-preview-x{right:14px;top:14px}}

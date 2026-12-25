@@ -69,20 +69,20 @@
     return null;
   }
   function label(key,action) {
-    if(action==='follow') return 'Follow my profile';
+    if(action==='follow') return 'Follow on '+platforms[key].name;
     if(action==='repost') return 'Repost the post';
     return key==='facebook'?'Like the Facebook post':key==='instagram'?'Like the Instagram post':'Like the post';
   }
   function mount(container, resource, key, c, options={}) {
     const platform=platforms[key], actions=c.actions;
     const signature=JSON.stringify([c.post,c.profile,actions]);
-    const storageKey='tl-social-v2:'+resource.id+':'+key;
-    let done=[],pending=null,disposed=false;
+    const storageKey=(options.inline?'tl-social-v3:':'tl-social-v2:')+resource.id+':'+key;
+    let done=[],pending=null,disposed=false,busy=false;
     const unlocked=()=>actions.every(a=>done.includes(a));
     const read=()=>{
       if(options.preview)return;
       try{
-        const state=JSON.parse(localStorage.getItem(storageKey));
+        const state=JSON.parse((options.inline?sessionStorage:localStorage).getItem(storageKey));
         if(state?.signature===signature&&Array.isArray(state.done)){
           done=[];
           for(const action of actions){if(!state.done.includes(action))break;done.push(action);}
@@ -90,7 +90,7 @@
         }
       }catch{}
     };
-    const write=()=>{if(!options.preview)try{localStorage.setItem(storageKey,JSON.stringify({signature,done,pending}));}catch{}};
+    const write=()=>{if(!options.preview)try{(options.inline?sessionStorage:localStorage).setItem(storageKey,JSON.stringify({signature,done,pending}));}catch{}};
     const event=e=>options.onEvent?.(e);
     const visible=()=>!disposed&&container.isConnected&&container.querySelector('.sa-flow');
     const refresh=()=>{
@@ -111,10 +111,10 @@
       window.removeEventListener('storage',onStorage);
       container.removeEventListener('keydown',onKey);
     }
-    function onKey(e){if(e.key!=='Tab'||options.preview)return;const items=[...container.querySelectorAll('button:not([disabled]),a[href]')];if(!items.length)return;if(e.shiftKey&&document.activeElement===items[0]){e.preventDefault();items.at(-1).focus();}else if(!e.shiftKey&&document.activeElement===items.at(-1)){e.preventDefault();items[0].focus();}}
+    function onKey(e){if(e.key!=='Tab'||options.preview||options.inline)return;const items=[...container.querySelectorAll('button:not([disabled]),a[href]')];if(!items.length)return;if(e.shiftKey&&document.activeElement===items[0]){e.preventDefault();items.at(-1).focus();}else if(!e.shiftKey&&document.activeElement===items.at(-1)){e.preventDefault();items[0].focus();}}
     const image=(()=>{try{const u=new URL(resource.image);return /^https?:$/.test(u.protocol)||u.protocol==='blob:'?u.href:'';}catch{return '';}})();
     function render(focus=true){
-      if(disposed)return;
+      if(disposed||busy)return;
       const current=actions[done.length], ready=unlocked();
       const html=actions.map((action,i)=>{
         const complete=done.includes(action), active=action===current, waiting=pending===action;
@@ -123,14 +123,22 @@
         const content='<span class="sa-action-icon" aria-hidden="true">'+(complete?'✓':i+1)+'</span><span>'+esc(label(key,action))+'</span><span class="sa-mark">'+(complete?'Done':waiting?'Waiting for return':active?'Open ↗':'Locked')+'</span>';
         return active&&href?'<a class="sa-action active" data-sa-action="'+action+'" href="'+esc(href)+'" target="_blank" rel="noopener noreferrer">'+content+'</a>':'<div class="sa-action '+(complete?'done':'locked')+'" data-sa-action="'+action+'" aria-disabled="true">'+content+'</div>';
       }).join('');
-      container.innerHTML='<section class="sa-flow"><div class="sa-header"><div class="sa-brand"><span class="sa-icon" aria-hidden="true">'+platform.icon+'</span><span>'+platform.name+'<small>Torque Labs · Free resource</small></span></div><button type="button" class="sa-close" aria-label="Close" data-sa-close>×</button></div>'
-       +'<div class="sa-resource">'+(image?'<img src="'+esc(image)+'" alt="">':'')+'<div><h3 id="dt">'+esc(resource.title)+'</h3><p>'+esc(resource.description)+'</p></div></div>'
-       +'<div class="sa-content"><h4 tabindex="-1">'+(ready?'Resource unlocked!':'Unlock your free resource')+'</h4><p>Open each '+platform.name+' step in order, then return here.</p><div class="sa-meter"><div class="sa-meter-track"><span style="width:'+Math.round(done.length/Math.max(1,actions.length)*100)+'%"></span></div><span>'+done.length+' / '+actions.length+'</span></div><div class="sa-actions">'+html+'</div>'
-       +(pending?'<button class="sa-secondary sa-return" type="button" data-sa-return>I’ve returned — continue</button>':'')
-       +'<p class="sa-disclaimer">Only opening each link is tracked. We cannot verify actual social activity.</p><p data-sa-status class="sa-status" aria-live="polite">'+(ready?'All steps opened. You can now get the resource.':pending?'Return here after visiting the link.':'Complete the next step to continue.')+'</p><button class="sa-primary" data-sa-get type="button" '+(ready?'':'disabled')+'>Unlock Resource →</button></div></section>';
+      const actionsText=key==='facebook'?'Follow my Facebook profile and come back here to unlock the resource.':'Complete the '+platform.name+' steps and come back here to unlock the resource.';
+      const progress=actions.length>1?'<div class="sa-meter"><div class="sa-meter-track"><span style="width:'+Math.round(done.length/actions.length*100)+'%"></span></div><span>'+done.length+' / '+actions.length+'</span></div>':'';
+      const details='<p class="sa-inline-intro">'+actionsText+'</p>'+progress+'<div class="sa-actions">'+html+'</div>'
+        +(pending?'<button class="sa-secondary sa-return" type="button" data-sa-return>I’ve returned — continue</button>':'')
+        +'<p class="sa-disclaimer">Link visits are recorded; actual follows or likes are not verified.</p><p data-sa-status class="sa-status" aria-live="polite">'+(ready?'Ready to unlock.':pending?'Return here after visiting the link.':'Visit the link to continue.')+'</p>'
+        +'<div class="sa-inline-buttons"><button class="sa-primary" data-sa-get type="button" '+(ready?'':'disabled')+'>'+esc(options.buttonLabel||'Unlock Resource')+' <span aria-hidden="true">→</span></button>'+(options.onBack?'<button class="sa-secondary sa-back" type="button" data-sa-back>Back</button>':'')+'</div><p class="sa-error" data-sa-error role="alert"></p>';
+      container.innerHTML=options.inline?'<section class="sa-flow sa-inline">'+details+'</section>':'<section class="sa-flow"><div class="sa-header"><div class="sa-brand"><span class="sa-icon" aria-hidden="true">'+platform.icon+'</span><span>'+platform.name+'<small>Torque Labs · Free resource</small></span></div><button type="button" class="sa-close" aria-label="Close" data-sa-close>×</button></div><div class="sa-resource">'+(image?'<img src="'+esc(image)+'" alt="">':'')+'<div><h3 id="dt">'+esc(resource.title)+'</h3><p>'+esc(resource.description)+'</p></div></div><div class="sa-content">'+details+'</div></section>';
       const q=s=>container.querySelector(s);
-      q('[data-sa-close]').onclick=()=>{dispose();options.onClose?.();};
-      q('[data-sa-get]').onclick=()=>{if(unlocked()){dispose();options.onGet?.();}};
+      if(q('[data-sa-close]'))q('[data-sa-close]').onclick=()=>{dispose();options.onClose?.();};
+      if(q('[data-sa-back]'))q('[data-sa-back]').onclick=()=>{if(!busy){dispose();options.onBack?.();}};
+      q('[data-sa-get]').onclick=async()=>{
+        if(!unlocked()||busy)return;
+        busy=true;const b=q('[data-sa-get]');b.disabled=true;b.textContent='Unlocking…';const back=q('[data-sa-back]');if(back)back.disabled=true;
+        try{await options.onGet?.();dispose();}
+        catch(err){busy=false;render(false);const error=q('[data-sa-error]');if(error)error.textContent='That did not go through. Please try again in a moment.';}
+      };
       if(q('[data-sa-return]'))q('[data-sa-return]').onclick=completePending;
       const link=q('a[data-sa-action]');
       if(link)link.onclick=()=>{
@@ -140,13 +148,28 @@
         // Preserve the live anchor for the browser's native navigation, then refresh.
         setTimeout(()=>{if(!disposed&&pending===action)render(false);},0);
       };
-      if(focus)q('h4')?.focus({preventScroll:true});
+      if(focus)(q('a[data-sa-action]')||q('[data-sa-get]'))?.focus({preventScroll:true});
     }
     read();
     window.addEventListener('focus',onReturn);document.addEventListener('visibilitychange',onVisibility);window.addEventListener('storage',onStorage);container.addEventListener('keydown',onKey);
     render();return dispose;
   }
-  const api={platforms,isPlatform,postKey,profileOK,config,usable,share,resourceCode,compactRoute,label,mount};
+  function mountPreview(container,resource,key,c,options={}){
+    let name='',email='',disposeSocial=null,disposed=false;
+    const dispose=()=>{disposed=true;disposeSocial?.();};
+    function shell(step,body){
+      if(disposed)return;
+      let img='';try{const u=new URL(resource.image);if(['http:','https:','blob:'].includes(u.protocol))img=u.href;}catch{}
+      container.innerHTML='<section class="sa-preview-frame '+(img?'has-image':'')+'"><div class="sa-preview-art" aria-hidden="true"></div><div class="sa-preview-body"><div class="sa-preview-top"><span class="sa-preview-step">Step '+step+' of 3</span><button class="sa-preview-x" aria-label="Close preview" type="button">×</button></div><h3>'+esc(resource.title)+'</h3>'+body+'</div></section>';
+      if(img)container.querySelector('.sa-preview-art').style.backgroundImage='url('+JSON.stringify(img)+')';
+      container.querySelector('.sa-preview-x').onclick=()=>{dispose();options.onClose?.();};
+    }
+    function step1(){shell(1,'<p>Add your name and email, then follow my profile to unlock.</p><form><label>Your name<input data-sa-preview-name required autocomplete="off" value="'+esc(name)+'"></label><p class="sa-error" role="alert"></p><button class="sa-primary" type="submit">Next →</button></form>');const f=container.querySelector('form');f.onsubmit=e=>{e.preventDefault();name=f.querySelector('input').value.trim();if(name.length<2){f.querySelector('.sa-error').textContent='Please add your name.';return;}step2();};}
+    function step2(){shell(2,'<p>Thanks, '+esc(name)+'. Now add your email.</p><form><label>Your email<input data-sa-preview-email type="email" required autocomplete="off" value="'+esc(email)+'"></label><p class="sa-error" role="alert"></p><div class="sa-inline-buttons"><button class="sa-primary" type="submit">Next →</button><button class="sa-secondary" data-preview-back type="button">Back</button></div></form>');const f=container.querySelector('form');f.querySelector('[data-preview-back]').onclick=step1;f.onsubmit=e=>{e.preventDefault();email=f.querySelector('input').value.trim();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){f.querySelector('.sa-error').textContent='Enter a valid email.';return;}step3();};}
+    function step3(){shell(3,'<div data-preview-gate></div>');disposeSocial=mount(container.querySelector('[data-preview-gate]'),resource,key,c,{preview:true,inline:true,demoTarget:options.demoTarget,onBack:()=>{disposeSocial?.();step2();},onGet:()=>{dispose();options.onGet?.();}});}
+    step1();return dispose;
+  }
+  const api={platforms,isPlatform,postKey,profileOK,config,usable,share,resourceCode,compactRoute,label,mount,mountPreview};
   root.TLSocial=api;
   if(typeof module!=='undefined'&&module.exports) module.exports=api;
 })(typeof window==='undefined'?globalThis:window);

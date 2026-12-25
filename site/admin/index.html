@@ -479,7 +479,7 @@ body.drawer-on{overflow:hidden}
           <section id="saAdmin">
             <h3>Social Access</h3>
             <p class="hint">Create short platform-specific links. Visitors open each selected step in order before unlocking the resource. Link visits do not verify actual engagement.</p>
-            <p class="hint" id="saAdminHint">Facebook needs only a profile link. Add the post and profile links for other enabled platforms.</p>
+            <p class="hint" id="saAdminHint">Create & copy a short unlock link for the selected platform. Facebook requires only a profile URL. Visitors enter their name and email first, then follow.</p>
             <div id="saFields"></div>
             <div class="sa-admin-buttons"><button type="button" class="btn ghost" id="sa-direct-copy">Copy Direct Link</button><a class="btn ghost" href="/test-unlock/index.html" target="_blank" rel="noopener">Open Test Mode ↗</a></div><p class="hint" id="sa-direct-message" aria-live="polite"></p>
             <h4>Social access analytics</h4>
@@ -513,7 +513,7 @@ body.drawer-on{overflow:hidden}
       +'<div class="field" '+(k==='facebook'?'hidden':'')+'><label for="sa-'+k+'-post">Post URL</label><input type="url" maxlength="2048" id="sa-'+k+'-post" placeholder="https://"></div>'
       +'<div class="field"><label for="sa-'+k+'-profile">Profile URL</label><input type="url" maxlength="2048" id="sa-'+k+'-profile" placeholder="https://"></div>'
       +'<div class="sa-admin-actions">'+SA.platforms[k].actions.map(function(a){return '<label><input type="checkbox" checked id="sa-'+k+'-'+a+'"> '+a.charAt(0).toUpperCase()+a.slice(1)+'</label>';}).join('')+'</div>'
-      +'<div class="sa-admin-buttons"><button type="button" class="btn ghost" id="sa-'+k+'-copy">Copy Share Link</button><button type="button" class="btn ghost" id="sa-'+k+'-preview">Preview Flow</button></div><p class="hint" id="sa-'+k+'-message" aria-live="polite"></p></div>';
+      +'<div class="sa-admin-buttons"><button type="button" class="btn ghost" id="sa-'+k+'-copy">Create Unlock Link</button><button type="button" class="btn ghost" id="sa-'+k+'-preview">Preview Flow</button></div><p class="hint" id="sa-'+k+'-message" aria-live="polite"></p></div>';
   }).join('');
   function readSocial() {
     var out={};
@@ -542,7 +542,7 @@ body.drawer-on{overflow:hidden}
       var c=SA.config(p&&p.social_access,k);
       $("sa-"+k+"-enabled").checked=c.enabled;
       $("sa-"+k+"-post").value=c.post;
-      $("sa-"+k+"-profile").value=c.profile;
+      $("sa-"+k+"-profile").value=c.profile||(k==='facebook'?'https://www.facebook.com/profile.php?id=61578837823777':'');
       SA.platforms[k].actions.forEach(function(a){$("sa-"+k+"-"+a).checked=c.actions.includes(a);});
       $("sa-"+k+"-copy").disabled=!(p&&p.slug);
       $("sa-"+k+"-message").textContent="";
@@ -581,7 +581,7 @@ body.drawer-on{overflow:hidden}
     overlay.onclick=function(e){if(e.target===overlay)closePreview();};
     document.addEventListener("keydown",key,true);
     var previewImage=$("dropImg").hidden?"":$("dropImg").src;
-    dispose=SA.mount(mount,{id:"preview",title:$("fTitle").value||"Resource title",description:$("fSum").value,image:previewImage},k,c,{preview:true,onClose:closePreview,onGet:function(){closePreview();msg.textContent="Preview complete. The visitor would now enter their name and email."; }});
+    dispose=SA.mountPreview(mount,{id:"preview",title:$("fTitle").value||"Resource title",description:$("fSum").value,image:previewImage},k,c,{preview:true,onClose:closePreview,onGet:function(){closePreview();msg.textContent="Preview complete. The resource would now be unlocked."; }});
   }
   $("sa-direct-copy").onclick=async function(){
     if(!editing||!editing.slug)return;
@@ -591,9 +591,24 @@ body.drawer-on{overflow:hidden}
   socialKeys.forEach(function(k){
     $("sa-"+k+"-copy").onclick=async function(){
       if(!editing||!editing.slug)return;
-      var c=readSocial()[k];if(!SA.usable(c,k)){$("sa-"+k+"-message").textContent="Enable this platform and enter the selected URLs first.";return;}
-      var link=SA.share(editing.slug,k,location.origin,editing.id);
-      try{await navigator.clipboard.writeText(link);$("sa-"+k+"-message").textContent="Share link copied. Save changes before sharing.";}catch{window.prompt("Copy share link",link);}
+      var button=$("sa-"+k+"-copy"),msg=$("sa-"+k+"-message"),c=readSocial()[k];c.enabled=true;
+      if(!SA.usable(c,k)){msg.textContent="Enter valid URLs for each selected step first.";return;}
+      if(editing.price_type==="paid"||editing.delivery==="none"||!editing.published){msg.textContent="Save this as a published, free, downloadable resource first.";return;}
+      var id=editing.id,slug=editing.slug;button.disabled=true;button.textContent="Creating…";msg.textContent="";
+      try{
+        var fresh=await sb.from("resources").select("social_access").eq("id",id).maybeSingle();
+        if(fresh.error||!fresh.data)throw fresh.error||new Error("Resource not found.");
+        var socialData=Object.assign({},fresh.data.social_access||{}, {[k]:c});
+        var saved=await sb.from("resources").update({social_access:socialData}).eq("id",id).select().single();
+        if(saved.error||!saved.data)throw saved.error||new Error("Could not save configuration.");
+        if(editing&&editing.id===id){editing.social_access=saved.data.social_access||socialData;$("sa-"+k+"-enabled").checked=true;}
+        var link=SA.share(slug,k,location.origin,id);
+        msg.textContent="";
+        var text=el("span","","Unlock link created. ");msg.appendChild(text);
+        var anchor=el("a","",link);anchor.href=link;anchor.target="_blank";anchor.rel="noopener";msg.appendChild(anchor);
+        try{await navigator.clipboard.writeText(link);text.textContent="Unlock link created and copied. ";}catch{ /* visible link remains available */ }
+      }catch(err){msg.textContent="Could not create unlock link: "+(err.message||err);}
+      finally{button.disabled=false;button.textContent="Create Unlock Link";}
     };
     $("sa-"+k+"-preview").onclick=function(){previewSocial(k);};
   });

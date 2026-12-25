@@ -48,10 +48,21 @@ const server=http.createServer((req,res)=>{
     const metadata=await (await page.request.get(share)).text();
     assert(metadata.includes('property="og:title" content="'+fixture.title+'"'));
     assert(metadata.includes('property="og:url" content="https://torquelabs.app/s/claude-'+({facebook:'f',x:'x',instagram:'i'}[key])+'.html"'));
-    await page.goto(share);await page.locator('[data-sa-get]').waitFor().catch(async e=>{console.error('Fixture diagnostic',page.url(),errors,(await page.locator('body').innerText()).slice(0,1500));throw e;});
-    assert.equal(await page.locator('.sa-brand').innerText().then(s=>s.includes(SA.platforms[key].name)),true);
+    async function identity(){
+      await page.locator('#gn').waitFor();
+      assert.equal(await page.locator('.crumb').last().innerText(),'Step 1 of 3');
+      await page.locator('#gn').fill('QA Visitor');await page.locator('#gf button[type=submit]').click();
+      assert.equal(await page.locator('.crumb').last().innerText(),'Step 2 of 3');
+      await page.locator('#ge').fill('not-an-email');await page.locator('#gs').click();assert(await page.locator('#ge').isVisible());
+      await page.locator('#ge').fill('visitor@example.edu');await page.locator('#gs').click();
+      await page.locator('[data-sa-get]').waitFor();assert.equal(await page.locator('.crumb').last().innerText(),'Step 3 of 3');
+      assert(await page.locator('#dlg').evaluate(x=>x.classList.contains('fx')));
+      assert.equal(claims.length,0);
+    }
+    await page.goto(share);await identity();
     assert.equal(new URL(page.url()).searchParams.get('source'),key);
     assert.equal(await page.locator('[data-sa-action]').count(),SA.platforms[key].actions.length);
+    await page.locator('[data-sa-back]').click();assert.equal(await page.locator('#ge').inputValue(),'visitor@example.edu');await page.locator('#gs').click();
     for(const action of SA.platforms[key].actions){
       assert(await page.locator('[data-sa-get]').isDisabled());
       const a=page.locator('a[data-sa-action="'+action+'"]');assert.equal(await a.count(),1);
@@ -61,9 +72,9 @@ const server=http.createServer((req,res)=>{
       assert((await page.locator('[data-sa-action="'+action+'"]').innerText()).includes('Done'));
     }
     assert(await page.locator('[data-sa-get]').isEnabled());
-    await page.reload();await page.locator('[data-sa-get]').waitFor();assert(await page.locator('[data-sa-get]').isEnabled());
+    await page.reload();await identity();assert(await page.locator('[data-sa-get]').isEnabled());
     if(viewport.width===375){const rect=await page.locator('.sa-flow').boundingBox();assert(rect.width<=375);assert(await page.locator('[data-sa-get]').isVisible());}
-    await page.locator('[data-sa-get]').click();await page.locator('#gn').fill('QA Visitor');await page.locator('#gf button[type=submit]').click();await page.locator('#ge').fill('visitor@example.edu');await page.locator('#gs').click();await page.getByRole('link',{name:/Open Claude/}).waitFor();
+    await page.locator('[data-sa-get]').click();await page.getByRole('link',{name:/Open Claude/}).waitFor();
     assert.equal(claims.length,1);assert.equal(claims[0].p_source,key);assert(events.some(e=>e.p_event==='follow_click'));if(key!=='facebook')assert(events.some(e=>e.p_event==='like_click'));
     assert.deepEqual(errors,[]);await context.close();
     console.log('PASS',key,viewport.width,'ordered clicks, return, reload, claim, source, layout');
@@ -77,7 +88,7 @@ const server=http.createServer((req,res)=>{
     if(delivery==='link')await p.getByRole('link',{name:/Open Claude/}).waitFor();if(delivery==='file')await p.getByRole('link',{name:/Download test.zip/}).waitFor();if(delivery==='text')await p.locator('#gc').waitFor();
     data.social_access=settings;await p.goto(origin+'/r/'+slug+'/');await p.locator('#dlg [data-get]').waitFor();assert.equal(new URL(p.url()).hash,'#p-'+slug);
     await p.goto(origin+'/#p-'+slug);await p.locator('#dlg [data-get]').waitFor();assert.equal(await p.locator('[data-sa-get]').count(),0);
-    await p.goto(origin+'/?source=x#p-'+slug);await p.locator('[data-sa-get]').waitFor();assert(await p.locator('[data-sa-get]').isDisabled());
+    await p.goto(origin+'/?source=x#p-'+slug);await p.locator('#gn').fill('QA Visitor');await p.locator('#gf button[type=submit]').click();await p.locator('#ge').fill('visitor@example.edu');await p.locator('#gs').click();await p.locator('[data-sa-get]').waitFor();assert(await p.locator('[data-sa-get]').isDisabled());
     console.log('PASS',delivery,'delivery, missing config, direct link, gate remains locked');await c.close();
   }
 
@@ -96,20 +107,20 @@ const server=http.createServer((req,res)=>{
   await admin.goto(origin+'/admin/index.html#resources');await admin.getByRole('button',{name:'Edit',exact:true}).click();
   await admin.locator('#sa-x-post').waitFor();assert.equal(await admin.locator('#sa-x-post').inputValue(),posts.x);assert(await admin.locator('#sa-x-enabled').isChecked());
   await admin.getByText('Follow clicks',{exact:true}).waitFor();
-  await admin.locator('#sa-x-copy').click();await admin.getByText('Share link copied. Save changes before sharing.').waitFor();
+  await admin.locator('#sa-x-copy').click();await admin.getByText('Unlock link created and copied.',{exact:false}).waitFor();
   assert.equal(await admin.evaluate(()=>navigator.clipboard.readText()),SA.share(slug,'x',origin));
-  await admin.locator('#sa-x-preview').click();await admin.locator('.sa-preview [data-sa-get]').waitFor();
+  await admin.locator('#sa-x-preview').click();await admin.locator('[data-sa-preview-name]').fill('QA Visitor');await admin.locator('.sa-preview form button[type=submit]').click();await admin.locator('[data-sa-preview-email]').fill('visitor@example.edu');await admin.locator('.sa-preview form button[type=submit]').click();await admin.locator('.sa-preview [data-sa-get]').waitFor();
   for(const action of SA.platforms.x.actions){const popupPromise=adminContext.waitForEvent('page');await admin.locator('.sa-preview a[data-sa-action="'+action+'"]').click();const popup=await popupPromise;await popup.close();await admin.evaluate(()=>window.dispatchEvent(new Event('focus')));}
   await admin.locator('.sa-preview [data-sa-get]').click();await admin.getByText(/Preview complete/).waitFor();
   await admin.locator('#sa-x-post').fill('https://wrong.example/post');await admin.locator('#save').click();await admin.getByText(/enter a valid original post URL/).waitFor();
-  await admin.locator('#sa-x-post').fill(posts.x);await admin.locator('#sa-x-like').uncheck();await admin.locator('#save').click();await admin.waitForFunction(()=>window.__savedSocial!==null);assert.equal(await admin.evaluate(()=>window.__savedSocial.x.actions.includes('like')),false);
+  await admin.locator('#sa-x-post').fill(posts.x);await admin.locator('#sa-x-like').uncheck();await admin.locator('#save').click();await admin.waitForFunction(()=>window.__savedSocial&&!window.__savedSocial.x.actions.includes('like'));assert.equal(await admin.evaluate(()=>window.__savedSocial.x.actions.includes('like')),false);
   assert.deepEqual(adminErrors,[]);console.log('PASS admin: edit config, stats, copy share link, preview, validation, save');await adminContext.close();
 
   const demoContext=await browser.newContext({viewport:{width:375,height:667}}),demo=await demoContext.newPage();
-  await demo.goto(origin+'/test-unlock/index.html?s=f');assert(await demo.locator('[data-sa-get]').isDisabled());
+  await demo.goto(origin+'/test-unlock/index.html?s=f');await demo.locator('[data-sa-preview-name]').fill('QA Visitor');await demo.locator('form button[type=submit]').click();await demo.locator('[data-sa-preview-email]').fill('visitor@example.edu');await demo.locator('form button[type=submit]').click();assert(await demo.locator('[data-sa-get]').isDisabled());
   for(const action of ['follow']){const popupPromise=demoContext.waitForEvent('page');await demo.locator('a[data-sa-action="'+action+'"]').click();const popup=await popupPromise;await popup.getByRole('button',{name:'Return to unlock'}).click();await demo.evaluate(()=>window.dispatchEvent(new Event('focus')));}
   await demo.locator('[data-sa-get]').click();await demo.getByRole('heading',{name:'✓ Resource unlocked'}).waitFor();
-  await demo.getByRole('button',{name:'Test again'}).click();assert(await demo.locator('[data-sa-get]').isDisabled());
+  await demo.getByRole('button',{name:'Test again'}).click();assert(await demo.locator('[data-sa-preview-name]').isVisible());
   await demoContext.close();console.log('PASS public demo: flow, simulation, result and reset');
  } finally {await browser.close();server.close();}
 })().catch(e=>{console.error(e);server.close();process.exitCode=1});
