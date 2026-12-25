@@ -1,0 +1,41 @@
+name: Torque Labs live smoke check
+on:
+  push:
+    branches: [social-access-qa]
+    paths: [".github/workflows/social-access-live-smoke.yml"]
+permissions:
+  contents: read
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check deployed static assets and share routes
+        shell: bash
+        run: |
+          set -euo pipefail
+          base=https://torquelabs.app
+          slug=claude-ultra-free-for-6-months-open-source
+          ready=0
+          for attempt in 1 2 3 4 5 6; do
+            if curl --fail --silent --show-error --max-time 15 "$base/a/social-access.js" -o /tmp/social-access.js && grep -q 'tl-social-v1:' /tmp/social-access.js; then
+              ready=1; break
+            fi
+            sleep 10
+          done
+          test "$ready" = 1
+          curl --fail --silent --show-error --max-time 15 "$base/" -o /tmp/index.html
+          grep -q '/a/social-access.js' /tmp/index.html
+          curl --fail --silent --show-error --max-time 15 "$base/admin/index.html" -o /tmp/admin.html
+          grep -q 'Social Access' /tmp/admin.html
+          grep -q 'Copy Share Link' /tmp/admin.html
+          curl --fail --silent --show-error --max-time 15 "$base/a/j2.js" -o /tmp/j2.js
+          grep -q 'claim_resource_with_source' /tmp/j2.js
+          for source in facebook x instagram; do
+            curl --fail --silent --show-error --max-time 15 "$base/r/$slug/?source=$source" -o "/tmp/$source.html"
+            grep -q '4594fb59-f4ec-4788-9e84-4af1e71de917.jpg' "/tmp/$source.html"
+            grep -q "searchParams.set('source',source)" "/tmp/$source.html"
+            grep -q "$slug" "/tmp/$source.html"
+            echo "PASS $source share page HTTP 200, real resource thumbnail, source-preserving redirect"
+          done
+          echo "PASS live homepage, admin social access, claim client and share pages"
