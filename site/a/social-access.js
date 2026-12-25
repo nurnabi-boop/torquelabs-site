@@ -1,6 +1,6 @@
 (function(root) {
   'use strict';
-  const platforms = {facebook:{name:'Facebook',icon:'f',actions:['follow']},x:{name:'X (Twitter)',icon:'𝕏',actions:['follow','like','repost']},instagram:{name:'Instagram',icon:'◎',actions:['follow','like','repost']}};
+  const platforms = {facebook:{name:'Facebook',icon:'f',actions:['follow']},x:{name:'X (Twitter)',icon:'𝕏',actions:['follow']},instagram:{name:'Instagram',icon:'◎',actions:['follow']}};
   const knownSharePages = {'claude-ultra-free-for-6-months-open-source':'claude','muse-ai-auto-allow-2':'muse','clean-your-pc':'pc'};
   const sourceCodes={facebook:'f',x:'x',instagram:'i',direct:'d'};
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -46,7 +46,7 @@
   }
   function config(raw,key) {
     const c=raw && typeof raw==='object' ? raw[key] : null;
-    return {enabled:c?.enabled===true,post:typeof c?.post==='string'?c.post:'',profile:typeof c?.profile==='string'?c.profile:'',actions:platforms[key].actions.filter(a=>!Array.isArray(c?.actions)||c.actions.includes(a))};
+    return {enabled:c?.enabled===true,post:'',profile:typeof c?.profile==='string'?c.profile:'',actions:['follow']};
   }
   function usable(c,key) {return c.enabled&&c.actions.length>0&&(!c.actions.some(a=>a!=='follow')||!!postKey(c.post,key))&&(!c.actions.includes('follow')||profileOK(c.profile,key));}
   function resourceCode(id) {
@@ -123,11 +123,11 @@
         const content='<span class="sa-action-icon" aria-hidden="true">'+(complete?'✓':i+1)+'</span><span>'+esc(label(key,action))+'</span><span class="sa-mark">'+(complete?'Done':waiting?'Waiting for return':active?'Open ↗':'Locked')+'</span>';
         return active&&href?'<a class="sa-action active" data-sa-action="'+action+'" href="'+esc(href)+'" target="_blank" rel="noopener noreferrer">'+content+'</a>':'<div class="sa-action '+(complete?'done':'locked')+'" data-sa-action="'+action+'" aria-disabled="true">'+content+'</div>';
       }).join('');
-      const actionsText=key==='facebook'?'Follow my Facebook profile and come back here to unlock the resource.':'Complete the '+platform.name+' steps and come back here to unlock the resource.';
+      const actionsText='Follow my '+platform.name+' profile and come back here to unlock the resource.';
       const progress=actions.length>1?'<div class="sa-meter"><div class="sa-meter-track"><span style="width:'+Math.round(done.length/actions.length*100)+'%"></span></div><span>'+done.length+' / '+actions.length+'</span></div>':'';
       const details='<p class="sa-inline-intro">'+actionsText+'</p>'+progress+'<div class="sa-actions">'+html+'</div>'
         +(pending?'<button class="sa-secondary sa-return" type="button" data-sa-return>I’ve returned — continue</button>':'')
-        +'<p class="sa-disclaimer">Link visits are recorded; actual follows or likes are not verified.</p><p data-sa-status class="sa-status" aria-live="polite">'+(ready?'Ready to unlock.':pending?'Return here after visiting the link.':'Visit the link to continue.')+'</p>'
+        +'<p class="sa-disclaimer">Link visits are recorded; actual follows are not verified.</p><p data-sa-status class="sa-status" aria-live="polite">'+(ready?'Ready to unlock.':pending?'Return here after visiting the link.':'Visit the link to continue.')+'</p>'
         +'<div class="sa-inline-buttons"><button class="sa-primary" data-sa-get type="button" '+(ready?'':'disabled')+'>'+esc(options.buttonLabel||'Unlock Resource')+' <span aria-hidden="true">→</span></button>'+(options.onBack?'<button class="sa-secondary sa-back" type="button" data-sa-back>Back</button>':'')+'</div><p class="sa-error" data-sa-error role="alert"></p>';
       container.innerHTML=options.inline?'<section class="sa-flow sa-inline">'+details+'</section>':'<section class="sa-flow"><div class="sa-header"><div class="sa-brand"><span class="sa-icon" aria-hidden="true">'+platform.icon+'</span><span>'+platform.name+'<small>Torque Labs · Free resource</small></span></div><button type="button" class="sa-close" aria-label="Close" data-sa-close>×</button></div><div class="sa-resource">'+(image?'<img src="'+esc(image)+'" alt="">':'')+'<div><h3 id="dt">'+esc(resource.title)+'</h3><p>'+esc(resource.description)+'</p></div></div><div class="sa-content">'+details+'</div></section>';
       const q=s=>container.querySelector(s);
