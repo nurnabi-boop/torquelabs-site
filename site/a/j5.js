@@ -21,6 +21,7 @@ const moveHl=key=>{const a=links.find(l=>l.dataset.v==key)||links[0];hl.style.le
 const show=v=>{view=v;document.querySelectorAll('.view').forEach(el=>el.hidden=el.dataset.view!=v)};
 const route=()=>{
  let h=location.hash.slice(1);
+ if(!h&&window.TLSocial){const short=TLSocial.compactRoute(location.search);if(short)h='p-'+short.id;}
  if(!h){const seg=location.pathname.split('/').filter(Boolean);if((seg[0]=='r'||seg[0]=='prompts')&&seg[1]){h='p-'+seg[1];if(seg[0]=='r')history.replaceState(null,'','/'+location.search+'#'+h)}else h=seg[0]||'home'}
  h=ALIAS[h]||h;
  if(h.startsWith('p-')){if(view!='resources'){show('resources');scrollTo(0,0)}openRes(h.slice(2));onScroll();return}

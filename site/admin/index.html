@@ -478,11 +478,12 @@ body.drawer-on{overflow:hidden}
           </div>
           <section id="saAdmin">
             <h3>Social Access</h3>
-            <p class="hint">Create platform-specific share links. Visitors can skip social actions. Clicks are never verification of engagement.</p>
-            <p class="hint" id="saAdminHint">Enable each platform after adding its post and profile links.</p>
+            <p class="hint">Create short platform-specific links. Visitors open each selected step in order before unlocking the resource. Link visits do not verify actual engagement.</p>
+            <p class="hint" id="saAdminHint">Facebook needs only a profile link. Add the post and profile links for other enabled platforms.</p>
             <div id="saFields"></div>
+            <div class="sa-admin-buttons"><button type="button" class="btn ghost" id="sa-direct-copy">Copy Direct Link</button><a class="btn ghost" href="/test-unlock/index.html" target="_blank" rel="noopener">Open Test Mode ↗</a></div><p class="hint" id="sa-direct-message" aria-live="polite"></p>
             <h4>Social access analytics</h4>
-            <p class="hint">Unique browser-session visits, link-validation outcomes and button clicks. Successful downloads count new resource claims by email, not confirmed file transfers. Historical claims remain in the existing totals.</p>
+            <p class="hint">Unique browser-session visits and button clicks. Successful downloads count new resource claims by email, not confirmed file transfers. Historical claims remain in the existing totals.</p>
             <div id="saStats" class="sa-admin-stats" aria-live="polite">Save a resource to view analytics.</div>
           </section>
           <div class="field"><label class="check"><input id="fPub" type="checkbox" checked> Show on the website</label></div>
@@ -509,7 +510,7 @@ body.drawer-on{overflow:hidden}
   $("saFields").innerHTML = socialKeys.map(function(k){
     var name=SA.platforms[k].name;
     return '<div class="sa-admin-platform"><h4>'+name+'</h4><label class="check"><input type="checkbox" id="sa-'+k+'-enabled"> Enable '+name+' flow</label>'
-      +'<div class="field"><label for="sa-'+k+'-post">Post URL</label><input type="url" maxlength="2048" id="sa-'+k+'-post" placeholder="https://"></div>'
+      +'<div class="field" '+(k==='facebook'?'hidden':'')+'><label for="sa-'+k+'-post">Post URL</label><input type="url" maxlength="2048" id="sa-'+k+'-post" placeholder="https://"></div>'
       +'<div class="field"><label for="sa-'+k+'-profile">Profile URL</label><input type="url" maxlength="2048" id="sa-'+k+'-profile" placeholder="https://"></div>'
       +'<div class="sa-admin-actions">'+SA.platforms[k].actions.map(function(a){return '<label><input type="checkbox" checked id="sa-'+k+'-'+a+'"> '+a.charAt(0).toUpperCase()+a.slice(1)+'</label>';}).join('')+'</div>'
       +'<div class="sa-admin-buttons"><button type="button" class="btn ghost" id="sa-'+k+'-copy">Copy Share Link</button><button type="button" class="btn ghost" id="sa-'+k+'-preview">Preview Flow</button></div><p class="hint" id="sa-'+k+'-message" aria-live="polite"></p></div>';
@@ -529,7 +530,8 @@ body.drawer-on{overflow:hidden}
       if(c.profile&&!SA.profileOK(c.profile,k))return name+": enter a valid profile URL.";
       if(c.enabled){
         if(price==="paid"||delivery==="none")return "Social access is for downloadable free resources. Disable it for paid or upcoming resources.";
-        if(!c.post)return name+": add a post URL before enabling the flow.";
+        if(!c.actions.length)return name+": choose at least one step.";
+        if(c.actions.some(function(a){return a!=="follow";})&&!c.post)return name+": add a post URL before enabling the flow.";
         if(c.actions.includes("follow")&&!c.profile)return name+": add a profile URL or switch off the Follow CTA.";
       }
     }
@@ -545,6 +547,8 @@ body.drawer-on{overflow:hidden}
       $("sa-"+k+"-copy").disabled=!(p&&p.slug);
       $("sa-"+k+"-message").textContent="";
     });
+    $("sa-direct-copy").disabled=!(p&&p.slug);
+    $("sa-direct-message").textContent="";
     $("saStats").textContent=p?"Loading analytics…":"Save a resource to view analytics.";
     if(p)loadSocialStats(p);
   }
@@ -563,7 +567,7 @@ body.drawer-on{overflow:hidden}
   function previewSocial(k) {
     var c=readSocial()[k],msg=$("sa-"+k+"-message");
     c.enabled=true;
-    if(!SA.usable(c,k)){msg.textContent="Add a valid post URL and a profile URL (if Follow is enabled) to preview.";return;}
+    if(!SA.usable(c,k)){msg.textContent="Add valid URLs for the selected steps to preview.";return;}
     msg.textContent="";
     if(saPreviewClose)saPreviewClose();
     var previous=document.activeElement,overlay=el("div","sa-preview"),panel=el("div","sa-preview-panel"),mount=el("div");
@@ -579,10 +583,16 @@ body.drawer-on{overflow:hidden}
     var previewImage=$("dropImg").hidden?"":$("dropImg").src;
     dispose=SA.mount(mount,{id:"preview",title:$("fTitle").value||"Resource title",description:$("fSum").value,image:previewImage},k,c,{preview:true,onClose:closePreview,onGet:function(){closePreview();msg.textContent="Preview complete. The visitor would now enter their name and email."; }});
   }
+  $("sa-direct-copy").onclick=async function(){
+    if(!editing||!editing.slug)return;
+    var link=SA.share(editing.slug,"direct",location.origin,editing.id);
+    try{await navigator.clipboard.writeText(link);$("sa-direct-message").textContent="Direct link copied.";}catch{window.prompt("Copy direct link",link);}
+  };
   socialKeys.forEach(function(k){
     $("sa-"+k+"-copy").onclick=async function(){
       if(!editing||!editing.slug)return;
-      var link=SA.share(editing.slug,k);
+      var c=readSocial()[k];if(!SA.usable(c,k)){$("sa-"+k+"-message").textContent="Enable this platform and enter the selected URLs first.";return;}
+      var link=SA.share(editing.slug,k,location.origin,editing.id);
       try{await navigator.clipboard.writeText(link);$("sa-"+k+"-message").textContent="Share link copied. Save changes before sharing.";}catch{window.prompt("Copy share link",link);}
     };
     $("sa-"+k+"-preview").onclick=function(){previewSocial(k);};

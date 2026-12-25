@@ -51,3 +51,8 @@
 .sa-admin-stats th,.sa-admin-stats td{padding:6px 8px;text-align:right;border-bottom:1px solid #e4e8df}
 .sa-admin-stats th:first-child,.sa-admin-stats td:first-child{text-align:left}
 @media(max-width:520px){.dlg.sa-dialog{max-height:calc(100dvh - 20px);border-radius:17px}.sa-header{padding:15px 16px}.sa-resource{padding:14px 16px 0}.sa-progress{padding:12px 16px 0}.sa-content{padding:15px 16px 18px}.sa-resource h3{font-size:20px}.sa-resource img{aspect-ratio:2.5}.sa-mark{font-size:11px}.sa-action{gap:7px}}
+
+/* Ordered social unlock steps. */
+.sa-meter{display:flex;align-items:center;gap:12px;font-size:12px;font-weight:600;color:#536b48}
+.sa-meter-track{height:6px;flex:1;background:#e5ece1;border-radius:8px;overflow:hidden}.sa-meter-track span{height:100%;display:block;background:#79bf4d;border-radius:8px;transition:width .18s}
+.sa-action.active{border-color:#90c76b;background:#f2f9eb}.sa-action.done{background:#edf8e7;border-color:#c9e4bc}.sa-action.locked{opacity:.55;cursor:not-allowed;background:#f4f5f2}.sa-return{width:100%;margin:0 0 12px}
