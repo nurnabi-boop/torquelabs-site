@@ -9,6 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Outfit:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/a/social-access.css">
 <style>
 :root{--g:#163300;--g2:#214a05;--g3:#2f6b0f;--lime:#9fe870;--leaf:#c5f2a6;--tint:#eef8e6;--tint2:#d6edc4;--ink:#0e1a07;--mute:#5f6b58;--line:#e4e8df;--soft:#f5f7f2;--warm:#f1f6ea;--danger:#a33a1f;--ease:cubic-bezier(.22,1,.36,1)}
 *{box-sizing:border-box;min-width:0}
@@ -475,6 +476,15 @@ body.drawer-on{overflow:hidden}
             <input id="fImg" type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
             <button class="btn ghost" type="button" id="clearImg" style="margin-top:8px" hidden>Remove image</button>
           </div>
+          <section id="saAdmin">
+            <h3>Social Access</h3>
+            <p class="hint">Create platform-specific share links. Visitors can skip social actions. Clicks are never verification of engagement.</p>
+            <p class="hint" id="saAdminHint">Enable each platform after adding its post and profile links.</p>
+            <div id="saFields"></div>
+            <h4>Social access analytics</h4>
+            <p class="hint">Unique browser-session visits, link-validation outcomes and button clicks. Successful downloads count new resource claims by email, not confirmed file transfers. Historical claims remain in the existing totals.</p>
+            <div id="saStats" class="sa-admin-stats" aria-live="polite">Save a resource to view analytics.</div>
+          </section>
           <div class="field"><label class="check"><input id="fPub" type="checkbox" checked> Show on the website</label></div>
           <div style="display:flex;gap:10px;flex-wrap:wrap">
             <button class="btn" type="submit" id="save">Save resource</button>
@@ -485,6 +495,7 @@ body.drawer-on{overflow:hidden}
 </aside>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="/a/tl-config.js"></script>
+<script src="/a/social-access.js"></script>
 <script>
 (function () {
   var C = window.TL_CONFIG;
@@ -494,6 +505,89 @@ body.drawer-on{overflow:hidden}
   var KIND = { download: "Download", order: "Order request", waitlist: "Waiting list" };
   var rows = [], content = {}, leads = [], editing = null, newImg = null, keepImg = null, newFile = null, keepFile = null, newGuide = null, keepGuide = null;
   var recovering = /type=recovery/.test(location.hash);
+  var SA = window.TLSocial, socialKeys = Object.keys(SA.platforms), saPreviewClose = null;
+  $("saFields").innerHTML = socialKeys.map(function(k){
+    var name=SA.platforms[k].name;
+    return '<div class="sa-admin-platform"><h4>'+name+'</h4><label class="check"><input type="checkbox" id="sa-'+k+'-enabled"> Enable '+name+' flow</label>'
+      +'<div class="field"><label for="sa-'+k+'-post">Post URL</label><input type="url" maxlength="2048" id="sa-'+k+'-post" placeholder="https://"></div>'
+      +'<div class="field"><label for="sa-'+k+'-profile">Profile URL</label><input type="url" maxlength="2048" id="sa-'+k+'-profile" placeholder="https://"></div>'
+      +'<div class="sa-admin-actions">'+SA.platforms[k].actions.map(function(a){return '<label><input type="checkbox" checked id="sa-'+k+'-'+a+'"> '+a.charAt(0).toUpperCase()+a.slice(1)+'</label>';}).join('')+'</div>'
+      +'<div class="sa-admin-buttons"><button type="button" class="btn ghost" id="sa-'+k+'-copy">Copy Share Link</button><button type="button" class="btn ghost" id="sa-'+k+'-preview">Preview Flow</button></div><p class="hint" id="sa-'+k+'-message" aria-live="polite"></p></div>';
+  }).join('');
+  function readSocial() {
+    var out={};
+    socialKeys.forEach(function(k){
+      var c={enabled:$("sa-"+k+"-enabled").checked,post:$("sa-"+k+"-post").value.trim(),profile:$("sa-"+k+"-profile").value.trim(),actions:SA.platforms[k].actions.filter(function(a){return $("sa-"+k+"-"+a).checked;})};
+      out[k]=c;
+    });
+    return out;
+  }
+  function validateSocial(data,price,delivery) {
+    for(var k of socialKeys){
+      var c=data[k],name=SA.platforms[k].name;
+      if(c.post&&!SA.postKey(c.post,k))return name+": enter a valid original post URL.";
+      if(c.profile&&!SA.profileOK(c.profile,k))return name+": enter a valid profile URL.";
+      if(c.enabled){
+        if(price==="paid"||delivery==="none")return "Social access is for downloadable free resources. Disable it for paid or upcoming resources.";
+        if(!c.post)return name+": add a post URL before enabling the flow.";
+        if(c.actions.includes("follow")&&!c.profile)return name+": add a profile URL or switch off the Follow CTA.";
+      }
+    }
+    return "";
+  }
+  function setSocial(p) {
+    socialKeys.forEach(function(k){
+      var c=SA.config(p&&p.social_access,k);
+      $("sa-"+k+"-enabled").checked=c.enabled;
+      $("sa-"+k+"-post").value=c.post;
+      $("sa-"+k+"-profile").value=c.profile;
+      SA.platforms[k].actions.forEach(function(a){$("sa-"+k+"-"+a).checked=c.actions.includes(a);});
+      $("sa-"+k+"-copy").disabled=!(p&&p.slug);
+      $("sa-"+k+"-message").textContent="";
+    });
+    $("saStats").textContent=p?"Loading analytics…":"Save a resource to view analytics.";
+    if(p)loadSocialStats(p);
+  }
+  async function loadSocialStats(p) {
+    var r=await sb.rpc("resource_social_stats",{p_resource:p.id});
+    if(!editing||editing.id!==p.id)return;
+    var target=$("saStats");target.textContent="";
+    if(r.error){target.textContent="Analytics unavailable: "+r.error.message;return;}
+    var events=[["visit","Visits"],["post_valid","Matched links"],["post_invalid","Invalid links"],["like_click","Like clicks"],["repost_click","Repost clicks"],["follow_click","Follow clicks"],["claim","New claims"]];
+    var table=el("table"),head=el("tr");head.appendChild(el("th","","Source"));events.forEach(function(v){head.appendChild(el("th","",v[1]));});table.appendChild(head);
+    socialKeys.concat("direct").forEach(function(k){
+      var tr=el("tr");tr.appendChild(el("td","",k==="direct"?"Direct":SA.platforms[k].name));
+      events.forEach(function(v){var n=(r.data||[]).find(function(x){return x.source===k&&x.event===v[0];});tr.appendChild(el("td","",String(n?n.total:0)));});table.appendChild(tr);
+    });target.appendChild(table);
+  }
+  function previewSocial(k) {
+    var c=readSocial()[k],msg=$("sa-"+k+"-message");
+    c.enabled=true;
+    if(!SA.usable(c,k)){msg.textContent="Add a valid post URL and a profile URL (if Follow is enabled) to preview.";return;}
+    msg.textContent="";
+    if(saPreviewClose)saPreviewClose();
+    var previous=document.activeElement,overlay=el("div","sa-preview"),panel=el("div","sa-preview-panel"),mount=el("div");
+    overlay.setAttribute("role","dialog");overlay.setAttribute("aria-modal","true");overlay.setAttribute("aria-label","Social access preview");
+    panel.appendChild(el("p","sa-preview-note","Preview only · no analytics or downloads recorded"));panel.appendChild(mount);overlay.appendChild(panel);document.body.appendChild(overlay);
+    var drawer=$("drawer"),wasInert=drawer.inert;drawer.inert=true;
+    var dispose;
+    function closePreview(){if(dispose)dispose();overlay.remove();drawer.inert=wasInert;document.removeEventListener("keydown",key,true);saPreviewClose=null;previous&&previous.focus();}
+    function key(e){if(e.key==="Escape"){e.stopImmediatePropagation();closePreview();}else if(e.key==="Tab"){var list=Array.from(panel.querySelectorAll('button:not([disabled]),a[href],input:not([disabled])'));if(!list.length)return;if(e.shiftKey&&document.activeElement===list[0]){e.preventDefault();list[list.length-1].focus();}else if(!e.shiftKey&&document.activeElement===list[list.length-1]){e.preventDefault();list[0].focus();}}}
+    saPreviewClose=closePreview;
+    overlay.onclick=function(e){if(e.target===overlay)closePreview();};
+    document.addEventListener("keydown",key,true);
+    var previewImage=$("dropImg").hidden?"":$("dropImg").src;
+    dispose=SA.mount(mount,{id:"preview",title:$("fTitle").value||"Resource title",description:$("fSum").value,image:previewImage},k,c,{preview:true,onClose:closePreview,onGet:function(){closePreview();msg.textContent="Preview complete. The visitor would now enter their name and email."; }});
+  }
+  socialKeys.forEach(function(k){
+    $("sa-"+k+"-copy").onclick=async function(){
+      if(!editing||!editing.slug)return;
+      var link=SA.share(editing.slug,k);
+      try{await navigator.clipboard.writeText(link);$("sa-"+k+"-message").textContent="Share link copied. Save changes before sharing.";}catch{window.prompt("Copy share link",link);}
+    };
+    $("sa-"+k+"-preview").onclick=function(){previewSocial(k);};
+  });
+
 
   function show(view) { ["authView", "resetView", "noAdmin", "app"].forEach(function (v) { $(v).hidden = v !== view; }); }
   function note(box, text, ok) { $(box).textContent = ""; if (!text) return; var d = document.createElement("div"); d.className = "msg " + (ok ? "ok" : "err"); d.textContent = text; $(box).appendChild(d); }
@@ -747,6 +841,7 @@ body.drawer-on{overflow:hidden}
     editing = null; newImg = null; keepImg = null; newFile = null; keepFile = null; newGuide = null; keepGuide = null;
     $("rForm").reset(); $("fSort").value = 0; $("fPub").checked = true; setRadio("del", "link"); setRadio("price", "free");
     $("fileName").textContent = "No file yet"; setPreview(null); syncBoxes(); syncGuide();
+    setSocial(null);
     $("formTitle").textContent = "Add a resource";
   }
   function startEdit(p) {
@@ -758,6 +853,7 @@ body.drawer-on{overflow:hidden}
     $("fPrice").value = p.price != null ? p.price : ""; $("fCur").value = p.currency || "BDT"; $("fBtn").value = p.button_label || "";
     $("fLink").value = c.link_url || ""; $("fBody").value = c.body || ""; $("fileName").textContent = c.file_name || "No file yet";
     $("fPub").checked = p.published; setPreview(p.image_url); syncBoxes(); syncGuide();
+    setSocial(p);
     $("formTitle").textContent = "Edit " + p.title; note("formMsg"); openDrawer();
   }
   $("cancel").onclick = function () { closeDrawer(); };
@@ -778,6 +874,8 @@ body.drawer-on{overflow:hidden}
     if (d === "text" && !body) return note("formMsg", "Add the text people will copy.");
     var price = $("fPrice").value === "" ? null : Number($("fPrice").value);
     if (pt === "paid" && (price == null || isNaN(price) || price < 0)) return note("formMsg", "Add the price.");
+    var socialData=readSocial(),socialError=validateSocial(socialData,pt,d);
+    if(socialError)return note("formMsg",socialError);
     $("save").disabled = true; $("save").textContent = "Saving...";
     var uploaded = [];
     try {
@@ -810,7 +908,7 @@ body.drawer-on{overflow:hidden}
         title: title, category: cat, summary: $("fSum").value.trim(),
         tags: $("fTags").value.split(",").map(function (t) { return t.trim(); }).filter(Boolean).slice(0, 6),
         image_url: imageUrl || null, delivery: d, price_type: pt, price: pt === "paid" ? price : null, currency: $("fCur").value,
-        button_label: $("fBtn").value.trim() || null, sort_order: parseInt($("fSort").value, 10) || 0, published: $("fPub").checked
+        social_access: socialData, button_label: $("fBtn").value.trim() || null, sort_order: parseInt($("fSort").value, 10) || 0, published: $("fPub").checked
       };
       var r = editing ? await sb.from("resources").update(data).eq("id", editing.id).select().single() : await sb.from("resources").insert(data).select().single();
       if (r.error) throw r.error;
@@ -1055,3 +1153,4 @@ body.drawer-on{overflow:hidden}
 </script>
 </body>
 </html>
+
