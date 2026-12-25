@@ -32,7 +32,7 @@ const say=h=>{toast.innerHTML=h;toast.classList.add('on');clearTimeout(tt);tt=se
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 const X='<button type="button" class="x" data-close aria-label="Close"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6 6 18"/></svg></button>';
 const open=html=>{stopSocial();lastFocus=document.activeElement;dlg.classList.remove('fx');dlg.innerHTML=html;ov.hidden=false;document.body.style.overflow='hidden';(dlg.querySelector('input,button.btn')||dlg.querySelector('.x')).focus()};
-const close=()=>{stopSocial();ov.hidden=true;document.body.style.overflow='';if(location.hash.startsWith('#p-')){const u=new URL(location.href);u.searchParams.delete('source');u.hash='resources';history.replaceState(null,'',u)}if(lastFocus)lastFocus.focus()};
+const close=()=>{stopSocial();ov.hidden=true;document.body.style.overflow='';{const u=new URL(location.href);u.searchParams.delete('source');if(u.hash.startsWith('#p-'))u.hash='resources';if(u.href!==location.href)history.replaceState(null,'',u)}if(lastFocus)lastFocus.focus()};
 ov.addEventListener('click',e=>{if(e.target==ov||e.target.closest('[data-close]'))close()});
 addEventListener('keydown',e=>{if(e.key=='Escape'&&!ov.hidden)close()});
 const doCopy=async p=>{try{await navigator.clipboard.writeText(p.t);say('<b>Copied.</b> Paste it into ChatGPT, Claude or Gemini.')}catch(e){say('Copy did not work here. Select the text and copy it.');showPrompt(p)}};
@@ -59,7 +59,7 @@ const social=window.TLSocial;
 const makeVisitor=()=>{let id;try{id=sessionStorage.getItem('tl-social-session');if(id)return id}catch{};id=crypto.randomUUID();try{sessionStorage.setItem('tl-social-session',id)}catch{}return id};
 const socialVisitor=makeVisitor();
 const track=(p,source,event)=>{if(p.rid)rpc('record_resource_social_event',{p_resource:p.rid,p_source:source,p_visitor:socialVisitor,p_event:event}).catch(()=>{})};
-const sourceFromLink=()=>{const s=new URLSearchParams(location.search).get('source');return social.isPlatform(s)?s:'direct'};
+const sourceFromLink=()=>{const s=new URLSearchParams(location.search).get('source');return social?.isPlatform(s)?s:'direct'};
 const getRes=(p,source='direct')=>{
  track(p,source,'visit');
  const u=usr(),kind=p.pt=='paid'?'order':p.del=='none'?'list':'get';

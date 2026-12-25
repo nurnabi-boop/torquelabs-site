@@ -36,7 +36,7 @@
 </div>
 </main>
 <script>
-(function(){var target="https://torquelabs.app/#p-claude-ultra-free-for-6-months-open-source";var u=new URL(target),source=new URLSearchParams(location.search).get('source');if(['facebook','x','instagram'].includes(source)){u.searchParams.set('source',source);target=u.href}document.querySelector('main a.btn').href=target;if(!/bot|crawler|spider|facebookexternalhit|whatsapp|twitter|linkedin|slack|discord/i.test(navigator.userAgent)){setTimeout(function(){location.replace(target)},900)}})();
+(function(){var target="https://torquelabs.app/#p-claude-ultra-free-for-6-months-open-source";var u=new URL(new URL(target).hash,location.origin+'/'),source=new URLSearchParams(location.search).get('source');if(['facebook','x','instagram'].includes(source))u.searchParams.set('source',source);target=u.href;document.querySelector('main a.btn').href=target;if(!/bot|crawler|spider|facebookexternalhit|whatsapp|twitter|linkedin|slack|discord/i.test(navigator.userAgent)){setTimeout(function(){location.replace(target)},900)}})();
 </script>
 </body>
 </html>

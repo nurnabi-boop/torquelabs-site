@@ -16,6 +16,7 @@ assert.equal(SA.postKey('javascript:alert(1)','x'),null);
 assert.equal(SA.postKey('https://facebook.com/story.php?story_fbid=1&id=2','facebook'),'facebook:story:2:1');
 assert.equal(SA.profileOK('https://x.com/demo/status/123','x'),false);
 assert.equal(SA.share(slug,'x','https://torquelabs.app'),'https://torquelabs.app/r/'+slug+'/?source=x');
+assert.equal(SA.share('new-resource','direct','https://torquelabs.app'),'https://torquelabs.app/#p-new-resource');
 const server=http.createServer((req,res)=>{
  const u=new URL(req.url,'http://localhost'),f=path.join(base,u.pathname.endsWith('/')?u.pathname+'index.html':u.pathname);
  if(!f.startsWith(base)){res.writeHead(403);return res.end();}
@@ -41,7 +42,7 @@ const server=http.createServer((req,res)=>{
       // Never click a real social post during tests.
       return route.fulfill({status:200,body:'',contentType:'text/plain'});
     });
-    await page.goto(origin+SA.share(slug,key,origin).slice(origin.length));await page.locator('[data-sa-form]').waitFor();
+    await page.goto(origin+SA.share(slug,key,origin).slice(origin.length));await page.locator('[data-sa-form]').waitFor().catch(async e=>{console.error('Fixture diagnostic',page.url(),errors,(await page.locator('body').innerText()).slice(0,1500));throw e;});
     assert.equal(await page.locator('.sa-brand').innerText().then(s=>s.includes(SA.platforms[key].name)),true);
     assert.equal(new URL(page.url()).searchParams.get('source'),key);
     await page.locator('#sa-post').fill('https://not-the-platform.example/post');await page.locator('[data-sa-form] button[type=submit]').click();await page.getByText(/Enter a valid/).waitFor();

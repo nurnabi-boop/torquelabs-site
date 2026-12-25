@@ -49,7 +49,8 @@
   }
   function usable(c,key) {return c.enabled&&!!postKey(c.post,key)&&(!c.actions.includes('follow')||profileOK(c.profile,key));}
   function share(slug,key,origin=location.origin) {
-    return knownSharePages.has(slug)?origin+'/r/'+encodeURIComponent(slug)+'/?source='+key:origin+'/?source='+key+'#p-'+encodeURIComponent(slug);
+    const query=isPlatform(key)?'?source='+key:'';
+    return knownSharePages.has(slug)?origin+'/r/'+encodeURIComponent(slug)+'/'+query:origin+'/'+query+'#p-'+encodeURIComponent(slug);
   }
   function label(key,action) {
     if(action==='follow') return 'Follow my profile';
