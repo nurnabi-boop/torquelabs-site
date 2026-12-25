@@ -658,7 +658,7 @@ body.drawer-on{overflow:hidden}
       var td = el("td"), rn = el("div", "rn"), th;
       if (p.image_url) { th = el("img", "thumb"); th.src = p.image_url; th.alt = ""; } else th = el("div", "thumb", p.category);
       var nm = el("div"); nm.appendChild(el("b", "", p.title));
-      var sm = el("small", "", p.category + " · "); var lk = el("a", "", "View on site"); lk.href = "/#p-" + p.slug; lk.target = "_blank"; lk.rel = "noopener"; sm.appendChild(lk); nm.appendChild(sm);
+      var sm = el("small", "", p.category + " · "); var lk = el("a", "", "View on site"); lk.href = "/r/" + encodeURIComponent(p.slug) + "/"; lk.target = "_blank"; lk.rel = "noopener"; sm.appendChild(lk); nm.appendChild(sm);
       rn.appendChild(th); rn.appendChild(nm); td.appendChild(rn); tr.appendChild(td);
       tr.appendChild(el("td", "", ({ link: "Link", file: "File", text: "Text", none: "Coming soon" })[p.delivery] || ""));
       tr.appendChild(el("td", "n", money(p) || "Free"));
@@ -666,10 +666,11 @@ body.drawer-on{overflow:hidden}
       tr.appendChild(el("td", "n", last[p.id] ? ago(last[p.id]) : "Never"));
       var st = el("td", "st"); st.appendChild(el("span", "tag " + (p.published ? "on" : "off"), p.published ? "Live" : "Hidden")); tr.appendChild(st);
       var at = el("td"), acts = el("div", "acts");
+      var cp = el("button", "btn ghost", "Copy link"); cp.type = "button"; cp.title = "Copy this resource share link"; cp.onclick = function () { var url = location.origin + "/r/" + encodeURIComponent(p.slug) + "/"; if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(function () { note("formMsg", "Resource link copied: " + url, true); }).catch(function () { window.prompt("Copy this resource link", url); }); else window.prompt("Copy this resource link", url); };
       var tg = el("button", "btn ghost", p.published ? "Hide" : "Show"); tg.type = "button"; tg.title = p.published ? "Take it off the website" : "Put it back on the website"; tg.onclick = function () { toggleLive(p, tg); };
       var ed = el("button", "btn ghost", "Edit"); ed.type = "button"; ed.onclick = function () { startEdit(p); };
       var del = el("button", "btn danger", "Delete"); del.type = "button"; del.onclick = function () { remove(p); };
-      acts.appendChild(tg); acts.appendChild(ed); acts.appendChild(del); at.appendChild(acts); tr.appendChild(at);
+      acts.appendChild(cp); acts.appendChild(tg); acts.appendChild(ed); acts.appendChild(del); at.appendChild(acts); tr.appendChild(at);
       body.appendChild(tr);
     });
   }
