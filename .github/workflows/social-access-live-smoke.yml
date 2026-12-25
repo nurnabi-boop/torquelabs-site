@@ -33,6 +33,12 @@ jobs:
           check /tmp/admin.html 'Copy Share Link'
           curl --fail --silent --show-error --max-time 15 "$base/a/j2.js" -o /tmp/j2.js
           check /tmp/j2.js 'claim_resource_with_source'
+          echo "Checking exact static resource file and root route"
+          curl -fsS --max-time 15 "$base/r/$slug/index.html?source=facebook" -o /tmp/exact.html
+          check /tmp/exact.html '4594fb59-f4ec-4788-9e84-4af1e71de917.jpg'
+          check /tmp/exact.html "searchParams.set('source',source)"
+          curl -fsS --max-time 15 "$base/?source=facebook" -o /tmp/root-source.html
+          check /tmp/root-source.html '/a/social-access.js'
           for source in facebook x instagram; do
             curl --fail --silent --show-error --max-time 15 "$base/r/$slug/?source=$source" -o "/tmp/$source.html"
             check "/tmp/$source.html" '4594fb59-f4ec-4788-9e84-4af1e71de917.jpg'
