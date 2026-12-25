@@ -109,6 +109,18 @@ const server=http.createServer((req,res)=>{
   for(const k of ['facebook','x','instagram','direct'])assert.equal(await admin.locator('[data-share-key="'+k+'"] a').getAttribute('href'),SA.share(slug,k,origin,fixture.id));
   await admin.getByRole('button',{name:'Copy Facebook link'}).click();assert.equal(await admin.evaluate(()=>navigator.clipboard.readText()),SA.share(slug,'facebook',origin,fixture.id));
   await admin.locator('.share-link-dialog').getByRole('button',{name:'Close',exact:true}).click();
+  await admin.route('**/verifier/labs-users',r=>r.fulfill({json:{users:[{name:'qa',active:1,batches:1}],rows:[{day:new Date().toISOString().slice(0,10),source:'verifier',verdict:'safe',n:7}],pending:0}}));
+  await admin.goto(origin+'/admin/index.html#verifier');
+  await admin.locator('#evRows td').first().waitFor();
+  assert.equal(await admin.locator('#ev_totals .v').first().innerText(),'7');
+  for(const width of [390,1280]){
+    await admin.setViewportSize({width,height:850});
+    await admin.locator('[data-view="resources"]').click();
+    await admin.getByRole('button',{name:'Email Verifier',exact:true}).click();
+    assert(await admin.locator('#v-verifier').isVisible());
+  }
+  console.log('PASS Email Verifier admin navigation and dashboard');
+  await admin.locator('[data-view="resources"]').click();
   await admin.getByRole('button',{name:'Edit',exact:true}).click();
   await admin.locator('#sa-x-post').waitFor();assert.equal(await admin.locator('#sa-x-post').inputValue(),posts.x);assert(await admin.locator('#sa-x-enabled').isChecked());
   await admin.getByText('Follow clicks',{exact:true}).waitFor();

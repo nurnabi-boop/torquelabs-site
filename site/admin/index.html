@@ -265,7 +265,14 @@ body.drawer-on{overflow:hidden}
 @media (max-width:520px){.astats{grid-template-columns:minmax(0,1fr)}}
 .stat.warn .v{color:var(--danger)}
 </style>
-</head>
+<style>#evAdd[hidden]{display:none}#evAdd{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0}#evUsername{border:1px solid var(--line);border-radius:10px;padding:10px 14px}#evRows .btn{padding:7px 10px;font-size:13px;margin:2px}#evMessage{overflow-wrap:anywhere;color:var(--g);user-select:all}#evMessage:not(:empty){padding:14px;background:var(--tint)}.nav button[hidden]{display:none!important}@media(max-width:900px){.nav{overflow:auto}.nav button{white-space:nowrap;flex-shrink:0}}</style><style>#ev_activity{display:flex;align-items:end;gap:5px;height:175px;margin-top:25px;border-bottom:1px solid var(--line)}
+#v-verifier .day{flex:1;position:relative;height:100%;display:flex;align-items:end}
+#v-verifier .day i{width:100%;border-radius:6px 6px 0 0;background:var(--g);min-height:3px}
+#v-verifier .day:hover i,#v-verifier .day:last-child i{background:var(--lime)}
+#v-verifier .period,#v-verifier .accountRow{display:flex;justify-content:space-between;align-items:center;gap:12px}
+#v-verifier .period{color:var(--mute);font-size:13px;margin-top:10px}
+#v-verifier .accountRow{border-top:1px solid var(--line);padding:14px 0;flex-wrap:wrap}
+ #v-verifier .day i{min-height:2px}#v-verifier .day{min-width:0} #ev_activity{gap:3px} #v-verifier h2.evTitle{margin:24px 0 12px}</style></head>
 <body>
 
 <!-- Sign in -->
@@ -321,7 +328,7 @@ body.drawer-on{overflow:hidden}
       <button type="button" data-view="overview" aria-current="page"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/></svg>Overview</button>
       <button type="button" data-view="resources"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg>Resources<span class="count" id="nRes"></span></button>
       <button type="button" data-view="audience"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M16 4a4 4 0 0 1 0 8M22 21a7 7 0 0 0-5-6.7"/></svg>Audience<span class="count" id="nAud"></span></button>
-    </nav>
+    <button id="evTab" hidden type="button" data-view="verifier"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 6h18v12H3zM3 6l9 7 9-7"/></svg>Email Verifier</button></nav>
     <div class="me">
       <button class="who" type="button" id="meBtn" aria-haspopup="menu" aria-expanded="false" aria-controls="meMenu"><div><b id="meName"></b><small>Administrator</small></div><svg class="chev" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 15 6-6 6 6"/></svg></button>
       <div class="memenu" id="meMenu" role="menu" hidden>
@@ -332,7 +339,18 @@ body.drawer-on{overflow:hidden}
   </div></header>
   <main class="main">
     <!-- Overview -->
-    <section id="v-overview">
+    <section id="v-verifier" hidden>
+<div class="top"><div><p class="eyebrow">Access management</p><h1>Email Verifier</h1></div>
+<a class="btn lime" href="https://verify.torquelabs.app/" target="_blank" rel="noopener">Open verifier ↗</a></div>
+<div class=stats id=ev_totals></div>
+<div class="panel chartp"><h2>Last 30 days</h2><p class=sub>Daily verification attempts across Torque Verifier and Outreach, including retries.</p><div id=ev_activity></div><div class=period><span id=ev_start></span><span id=ev_focusDay></span><span>Today · UTC</span></div></div>
+<div class="panel tblp"><h2>Verification sources</h2><p class=sub>Results by tool over the same period</p><div id=ev_sources></div></div><h2 class="evTitle">User growth</h2><div class="stats" id="evStats"></div>
+<div class="panel tblp"><div class="thead"><div><h2>Verifier accounts</h2><p class="sub">New accounts by creation date · Bangladesh time</p></div><button class="btn ghost" id="evRefresh">Refresh</button></div>
+<form id="evAdd"><input required id="evUsername" placeholder="New username" autocomplete="off" minlength="3" maxlength="41" pattern="[a-z][a-z0-9_\-]{2,40}" title="Start with a lowercase letter. Use lowercase letters, numbers, underscores or hyphens."><button class="btn">Create user</button></form>
+<div id="evMessage" role="status"></div><button hidden class="btn ghost" id="evHide">Hide password</button>
+<div style="overflow:auto"><table style="min-width:690px"><thead><tr><th>Username</th><th>Access</th><th>Created</th><th>Last active</th><th>Files · 7d</th><th>Manage</th></tr></thead><tbody id="evRows"></tbody></table></div>
+<p class="sub">Earlier accounts without a creation date are excluded from new user counts. Owner and shared team logins are protected.</p></div></section>
+<section id="v-overview">
       <div class="top">
         <div><p class="eyebrow" id="today"></p><h1 id="greet">Hello</h1></div>
         <button class="btn lime" type="button" id="quickAdd"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Add a resource</button>
@@ -653,14 +671,94 @@ body.drawer-on{overflow:hidden}
     var h = new Date().getHours();
     $("greet").textContent = (h < 12 ? "Good morning, " : h < 18 ? "Good afternoon, " : "Good evening, ") + name.split(" ")[0];
     $("today").textContent = new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
-    show("app"); setView(location.hash.replace("#", "") || "overview");
+     $("evTab").hidden=false;show("app"); setView(location.hash.replace("#", "") || "overview");
     await Promise.all([load(), loadLeads()]);
   }
 
   // Navigation
+  function clearVerifier(){
+    $("evMessage").textContent="";$("evHide").hidden=true;
+  }
+  async function evCall(action,name){
+    const session=(await sb.auth.getSession()).data.session;
+    if(!session)throw Error("Sign in again.");
+    const res=await fetch("/verifier/labs-users",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+session.access_token,apikey:C.anonKey},body:JSON.stringify({action,name})});
+    if(!res.ok)throw Error(res.status===409?"Username already exists.":res.status===403?"Owner access required. Sign in again.":"Unable to complete request ("+res.status+").");
+    return res.json();
+  }
+  function evFail(e){$("evMessage").textContent=e.message; if(e.message.startsWith("Owner access")){$("evAdd").hidden=true; for(const id of ["evStats","evRows","ev_totals","ev_activity","ev_sources"])$(id).replaceChildren()}}
+ function renderVerification(d){
+  const el=$;
+  for(const id of ['ev_totals','ev_activity','ev_sources','ev_focusDay'])$(id).replaceChildren();
+  const day=d=>d.toISOString().slice(0,10),short=d=>d.toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'UTC'})
+function row(parent,text,value){
+ let div=document.createElement('div');div.className='accountRow'
+ let b=document.createElement('b');b.textContent=text;div.append(b,document.createTextNode(value));el(parent).append(div);return div
+}
+let count=(key,items=d.rows)=>items.reduce((n,r)=>n+(key==='all'||key===r.verdict?r.n:0),0)
+ for(let [key,name] of [['all','Total checks'],['safe','Safe'],['risky','Risky'],['invalid','Invalid'],['unknown','Unknown'],['pending','Pending']]){
+ let stat=document.createElement('div');stat.className='stat'+(key==='all'?' hero':'')
+ stat.innerHTML='<span class=k>'+name+'</span><span class=v>'+(key==='pending'?d.pending:count(key)).toLocaleString('en-US')+'</span><span class=s>'+(key==='pending'?'In the queue':'Last 30 days')+'</span>'
+ el('ev_totals').append(stat)
+ }
+ let points=Array.from({length:30},(_,i)=>{let dt=new Date(Date.now()-(29-i)*86400000);return [short(dt),count('all',d.rows.filter(r=>r.day===day(dt)))]})
+ let max=Math.max(1,...points.map(p=>p[1]))
+ el('ev_start').textContent=points[0][0]
+ for(let [date,n] of points){
+ let col=document.createElement('div');col.className='day';col.tabIndex=0;col.title=date+' · '+n+' checks';col.onfocus=col.onmouseenter=()=>el('ev_focusDay').textContent=col.title
+ let bar=document.createElement('i');bar.style.height=(100*n/max)+'%';col.append(bar);el('ev_activity').append(col)
+ }
+ for(let [name,source] of [['Torque Verifier','verifier'],['Torque Outreach','outreach']]){
+ let entries=d.rows.filter(r=>r.source===source)
+ row('ev_sources',name,count('all',entries)+' checks · '+count('safe',entries)+' safe · '+count('unknown',entries)+' unknown')
+ }
+
+ }
+ async function evLoad(){
+    const d=await evCall("dashboard");renderVerification(d);const users=d.users, start=Math.floor((Date.now()+21600000)/86400000)*86400000-21600000;
+    const recent=d=>users.filter(u=>u.created&&u.created>=start-(d-1)*86400000).length;
+    $("evAdd").hidden=false; $("evStats").replaceChildren();
+    for(const [label,value] of [["Total users",users.length],["New today",recent(1)],["New · 7 days",recent(7)],["New · 30 days",recent(30)],["Active",users.filter(u=>u.active).length],["Disabled",users.filter(u=>!u.active).length]]){
+      const card=el("div",label==="Total users"?"stat hero":"stat");
+      card.append(el("span","k",label),el("span","v",String(value)));$("evStats").append(card)
+    }
+    $("evRows").replaceChildren();
+    const stamp=t=>t?new Date(t).toLocaleString("en-GB",{timeZone:"Asia/Dhaka",dateStyle:"medium",timeStyle:"short"}):"—";
+    for(const u of users){
+      const row=$("evRows").insertRow();
+      for(const value of [u.name,u.active?"Active":"Disabled",stamp(u.created),stamp(u.last_seen),u.batches])row.insertCell().textContent=value;
+      const ops=row.insertCell();
+      if(["team","owner"].includes(u.name)){ops.textContent="Protected";continue}
+      for(const [act,label] of [["reset",u.active?"Reset password":"Reactivate"],...(u.active?[["disable","Disable"]]:[])]){
+        const button=el("button",act==="disable"?"btn danger":"btn ghost",label)
+        button.onclick=()=>{if(confirm(label+" for "+u.name+"? Existing API keys will be revoked."))evChange(act,u.name,button)}
+        ops.append(button);
+      }
+    }
+  }
+  async function evChange(action,name,btn){
+    clearVerifier();btn.disabled=true
+    try{
+      const data=await evCall(action,name);
+      if(data.password){
+        $("evMessage").textContent="Save now · "+data.name+" · Password: "+data.password;
+        $("evHide").hidden=false;
+      }else $("evMessage").textContent="Disabled "+name;
+      $("evUsername").value="";
+      await evLoad().catch(()=>{ $("evMessage").append(" · Refresh to see the updated list.") })
+    }catch(e){evFail(e)}finally{btn.disabled=false}
+  }
+  $("evHide").onclick=clearVerifier;
+  $("evRefresh").onclick=()=>{clearVerifier();evLoad().catch(evFail)};
+  $("evAdd").onsubmit=e=>{e.preventDefault();evChange("create",$("evUsername").value.trim(),e.currentTarget.querySelector("button"))};
+
+  window.addEventListener("hashchange", function () {
+    if (!$("app").hidden && ["#overview","#resources","#audience","#verifier"].includes(location.hash)) setView(location.hash.slice(1));
+  });
   function setView(v) {
-    if (["overview", "resources", "audience"].indexOf(v) === -1) v = "overview";
-    ["overview", "resources", "audience"].forEach(function (n) { $("v-" + n).hidden = n !== v; });
+ clearVerifier();if(v==="verifier"){if($("evTab").hidden)v="overview";else { $("evAdd").hidden=true; evLoad().catch(evFail) }}
+    if (["overview", "resources", "audience","verifier"].indexOf(v) === -1) v = "overview";
+    ["overview", "resources", "audience","verifier"].forEach(function (n) { $("v-" + n).hidden = n !== v; });
     document.querySelectorAll(".nav button").forEach(function (b) { if (b.dataset.view === v) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
     if (location.hash !== "#" + v) history.replaceState(null, "", "#" + v);
     window.scrollTo(0, 0);
