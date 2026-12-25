@@ -13,7 +13,9 @@ jobs:
       - name: Check deployed static assets and share routes
         shell: bash
         run: |
-          set -euo pipefail
+          set -uo pipefail
+          failed=0
+          check() { if grep -Fq "$2" "$1"; then echo "PASS $1 contains $2"; else echo "FAIL $1 missing $2"; failed=1; fi; }
           base=https://torquelabs.app
           slug=claude-ultra-free-for-6-months-open-source
           ready=0
@@ -23,19 +25,19 @@ jobs:
             fi
             sleep 10
           done
-          test "$ready" = 1
+          if test "$ready" = 1; then echo "PASS social-access.js deployed"; else echo "FAIL social-access.js"; failed=1; fi
           curl --fail --silent --show-error --max-time 15 "$base/" -o /tmp/index.html
-          grep -q '/a/social-access.js' /tmp/index.html
+          check /tmp/index.html '/a/social-access.js'
           curl --fail --silent --show-error --max-time 15 "$base/admin/index.html" -o /tmp/admin.html
-          grep -q 'Social Access' /tmp/admin.html
-          grep -q 'Copy Share Link' /tmp/admin.html
+          check /tmp/admin.html 'Social Access'
+          check /tmp/admin.html 'Copy Share Link'
           curl --fail --silent --show-error --max-time 15 "$base/a/j2.js" -o /tmp/j2.js
-          grep -q 'claim_resource_with_source' /tmp/j2.js
+          check /tmp/j2.js 'claim_resource_with_source'
           for source in facebook x instagram; do
             curl --fail --silent --show-error --max-time 15 "$base/r/$slug/?source=$source" -o "/tmp/$source.html"
-            grep -q '4594fb59-f4ec-4788-9e84-4af1e71de917.jpg' "/tmp/$source.html"
-            grep -q "searchParams.set('source',source)" "/tmp/$source.html"
-            grep -q "$slug" "/tmp/$source.html"
-            echo "PASS $source share page HTTP 200, real resource thumbnail, source-preserving redirect"
+            check "/tmp/$source.html" '4594fb59-f4ec-4788-9e84-4af1e71de917.jpg'
+            check "/tmp/$source.html" "searchParams.set('source',source)"
+            check "/tmp/$source.html" "$slug"
+            echo "Checked $source share page"
           done
-          echo "PASS live homepage, admin social access, claim client and share pages"
+          exit "$failed"
