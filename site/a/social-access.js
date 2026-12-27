@@ -56,9 +56,16 @@
   }
   function share(slug,key,origin=location.origin,id) {
     const code=sourceCodes[key]||'d';
-    if(Object.prototype.hasOwnProperty.call(knownSharePages,slug))return origin+'/s/'+knownSharePages[slug]+'-'+code+'.html';
+    if(Object.prototype.hasOwnProperty.call(knownSharePages,slug))return origin+'/s/'+knownSharePages[slug]+(code==='d'?'':'-'+code)+'/';
     const rid=resourceCode(id);
     return rid?origin+'/?'+code+'='+rid:origin+'/'+(isPlatform(key)?'?source='+key:'')+'#p-'+encodeURIComponent(slug);
+  }
+  function shortPath(pathname) {
+    const m=String(pathname).match(/^\/s\/([a-z0-9]+)(?:-([fxid]))?\/?$/);
+    if(!m)return null;
+    const slug=Object.keys(knownSharePages).find(k=>knownSharePages[k]===m[1]);
+    const source=Object.keys(sourceCodes).find(k=>sourceCodes[k]===(m[2]||'d'));
+    return slug&&source?{slug,source}:null;
   }
   function compactRoute(search) {
     const query=new URLSearchParams(search);
@@ -176,7 +183,7 @@
     function step3(){shell(3,'<div data-preview-gate></div>');disposeSocial=mount(container.querySelector('[data-preview-gate]'),resource,key,c,{preview:true,inline:true,demoTarget:options.demoTarget,onBack:()=>{disposeSocial?.();step2();},onGet:()=>{dispose();options.onGet?.();}});}
     step1();return dispose;
   }
-  const api={platforms,isPlatform,postKey,profileOK,config,usable,share,resourceCode,compactRoute,label,mount,mountPreview,stepper};
+  const api={platforms,isPlatform,postKey,profileOK,config,usable,share,resourceCode,compactRoute,shortPath,label,mount,mountPreview,stepper};
   root.TLSocial=api;
   if(typeof module!=='undefined'&&module.exports) module.exports=api;
 })(typeof window==='undefined'?globalThis:window);

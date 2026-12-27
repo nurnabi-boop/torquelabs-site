@@ -1,1 +1,1 @@
-share-dialog-immediate-redirect-clean-artwork-v5
+clean-share-urls-v6
