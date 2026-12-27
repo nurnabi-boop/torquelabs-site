@@ -1,1 +1,1 @@
-readable-share-links-v8
+standalone-resource-pages-v9

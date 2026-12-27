@@ -25,27 +25,29 @@
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Outfit:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/site.css?v=5">
 <link rel="stylesheet" href="/a/social-access.css?v=5">
+<script src="/a/social-access.js?v=9"></script>
 <script>
 (function(){
-  document.documentElement.classList.add('js');
-  if(/^\/admin\/?$/.test(location.pathname)){location.replace('/admin/index.html'+location.search+location.hash);return;}
-  // Resolve a short share URL before the main application or any cached JS runs.
-  var aliases={claude:'claude-ultra-free-for-6-months-open-source',muse:'muse-ai-auto-allow-2',pc:'clean-your-pc'};
-  var platforms={f:'facebook',x:'x',i:'instagram',d:'direct'};
-  var match=location.pathname.match(/^\/s\/([a-z0-9]+)(?:-([fxid]))?(?:\.html)?\/?$/);
-  var u=new URL(location.href);
-  var alias=match?match[1]:u.pathname==='/'?u.searchParams.get('r'):null;
-  if(!alias||!Object.prototype.hasOwnProperty.call(aliases,alias))return;
-  var source=match?platforms[match[2]||'d']:u.searchParams.get('source');
-  if(match||!u.hash){
-    u.pathname='/';u.searchParams.set('v','8');u.searchParams.set('r',alias);
-    if(['facebook','x','instagram'].includes(source))u.searchParams.set('source',source);else u.searchParams.delete('source');
-    u.hash='p-'+aliases[alias];
-    // Replace the address before the app reads it; no dependency on a second network request.
-    history.replaceState(null,'',u.href);
+ document.documentElement.classList.add('js');
+ if(/^\/admin\/?$/.test(location.pathname)){location.replace('/admin/index.html'+location.search+location.hash);return;}
+ var route=window.TLSocial.documentRoute(location.href);
+ if(route){
+  var target=TLSocial.documentUrl(route);
+  // A server serving index.html as a fallback must still show the standalone resource page.
+  if(location.pathname.startsWith('/r/')&&new URL(target).pathname===location.pathname){
+   document.documentElement.classList.add('resource-fallback');
+   addEventListener('DOMContentLoaded',function(){
+    var template=document.getElementById('rp-fallback-template');
+    document.body.replaceChildren(template.content.cloneNode(true));document.body.className='resource-page';
+    var css=document.createElement('link');css.rel='stylesheet';css.href='/a/resource-page.css?v=9';document.head.appendChild(css);
+    var config=document.createElement('script');config.src='/a/tl-config.js';config.onload=function(){var app=document.createElement('script');app.src='/a/resource-page.js?v=9';document.body.appendChild(app);};document.body.appendChild(config);
+   });return;
   }
+  document.documentElement.classList.add('resource-redirect');location.replace(target);
+ }
 })();
 </script>
+<style>.resource-redirect body{visibility:hidden}.resource-fallback body:not(.resource-page){visibility:hidden}</style>
 </head>
 <body id="top">
 
@@ -323,8 +325,17 @@
 </div></footer>
 <div class="ov" id="ov" hidden><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="dt" id="dlg"></div></div>
 <div class="toast" id="toast" role="status"></div>
-<script src="/a/social-access.js?v=8"></script>
-<script src="/app.js?v=8"></script>
+<script>if(!document.documentElement.classList.contains("resource-redirect")&&!document.documentElement.classList.contains("resource-fallback")){var app=document.createElement("script");app.src="/app.js?v=9";document.body.appendChild(app);}</script>
+<template id="rp-fallback-template"><div id="rp-page">
+<header class="rp-nav"><div class="rp-nav-inner"><a class="rp-logo" href="/" aria-label="Torque Labs home"><svg width="36" height="36" viewBox="0 0 1024 1024" aria-hidden="true"><rect width="1024" height="1024" rx="200" fill="#9fe870"/><path d="M422 396V356a90 90 0 0 1 180 0v40" fill="none" stroke="#183300" stroke-width="44"/><path d="M290 392h444a22 22 0 0 1 22 24l-25 286a66 66 0 0 1-66 66H360a66 66 0 0 1-66-66L268 416a22 22 0 0 1 22-24z" fill="#183300"/></svg>Torque Labs</a><a class="rp-back" href="/#resources">← All resources</a></div></header>
+<main class="rp-wrap">
+<nav aria-label="Breadcrumb" class="rp-breadcrumb"><a href="/#resources">Resources</a><span aria-hidden="true">/</span><span>Resource details</span></nav>
+<div class="rp-layout">
+<article class="rp-info"><img id="rp-image" class="rp-art" hidden alt=""><div class="rp-info-body"><div class="rp-meta"><span id="rp-category" class="rp-chip">Resource</span><span id="rp-count" class="rp-chip muted" hidden></span><span id="rp-source" class="rp-chip muted" hidden></span></div><h1 id="rp-title">Resource</h1><p id="rp-description"></p><p id="rp-price" class="rp-price" hidden></p></div></article>
+<section class="rp-unlock" aria-label="Resource access"><div id="rp-form" aria-busy="true"><h2>Loading resource…</h2><p class="lead" role="status">Preparing your resource.</p><noscript>Enable JavaScript to access this resource.</noscript></div><div id="rp-toast" role="status" aria-live="polite"></div></section>
+</div><p class="rp-foot">Torque Labs</p>
+</main>
+</div></template>
 </body>
 </html>
 

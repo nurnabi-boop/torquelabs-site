@@ -20,9 +20,9 @@ let view='home';
 const moveHl=key=>{const a=links.find(l=>l.dataset.v==key)||links[0];hl.style.left=a.offsetLeft+'px';hl.style.width=a.offsetWidth+'px'};
 const show=v=>{view=v;document.querySelectorAll('.view').forEach(el=>el.hidden=el.dataset.view!=v)};
 const route=()=>{
- let h=location.hash.slice(1);
- if(!h&&window.TLSocial){const short=TLSocial.compactRoute(location.search);if(short)h='p-'+short.id;else {const share=TLSocial.shortPath(location.pathname);if(share){h='p-'+share.slug;const u=new URL('/',location.origin);u.search=location.search;u.searchParams.set('v','8');if(share.source!=='direct')u.searchParams.set('source',share.source);else u.searchParams.delete('source');u.hash=h;history.replaceState(null,'',u.href)}}}
- if(!h){const seg=location.pathname.split('/').filter(Boolean);if((seg[0]=='r'||seg[0]=='prompts')&&seg[1]){h='p-'+seg[1];if(seg[0]=='r')history.replaceState(null,'','/'+location.search+'#'+h)}else h=seg[0]||'home'}
+ const resource=TLSocial.documentRoute(location.href);
+ if(resource){location.assign(TLSocial.documentUrl(resource));return}
+ let h=location.hash.slice(1)||location.pathname.split('/').filter(Boolean)[0]||'home';
  h=ALIAS[h]||h;
  if(h.startsWith('p-')){if(view!='resources'){show('resources');scrollTo(0,0)}openRes(h.slice(2));onScroll();return}
  if(!ov.hidden)close();

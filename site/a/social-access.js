@@ -59,12 +59,37 @@
   function share(slug,key,origin=location.origin,id) {
     const code=sourceCodes[key]||'d';
     const alias=Object.prototype.hasOwnProperty.call(knownSharePages,slug)?knownSharePages[slug]:null;
-    // The short, readable name lives on the root query, avoiding the host's /s/ redirect.
-    if(alias)return origin+'/?'+alias+(code==='d'?'':'-'+code);
-    // Full, unique existing slugs for other resources; a reserved alias cannot shadow a resource.
-    if(readableSlug(slug)&&!aliasSlug(slug))return origin+'/?'+slug+'-'+code;
+    if(alias)return origin+'/r/'+alias+(code==='d'?'':'-'+code)+'/';
+    // All future resources use the same independent resource document.
+    if(readableSlug(slug)&&!aliasSlug(slug))return origin+'/r/?'+slug+'-'+code;
     const rid=resourceCode(id);
-    return rid?origin+'/?'+code+'='+rid:origin+'/'+(isPlatform(key)?'?source='+key:'')+'#p-'+encodeURIComponent(slug);
+    return rid?origin+'/r/?'+code+'='+rid:origin+'/r/?resource='+encodeURIComponent(slug)+'&source='+encodeURIComponent(key||'direct');
+  }
+  function documentRoute(href) {
+    const u=new URL(href), path=u.pathname, q=u.searchParams;
+    const explicit=q.get('resource');
+    const source=isPlatform(q.get('source'))?q.get('source'):'direct';
+    if(explicit)return {id:explicit,source};
+    const compact=compactRoute(u.search);
+    if(compact)return {id:compact.id,source:compact.source,byId:/^[fxid]$/.test(compact.param)&&/^[A-Za-z0-9_-]{22}$/.test(compact.id)};
+    const old=shortPath(path);
+    if(old)return {id:old.slug,source:old.source};
+    if(u.hash.startsWith('#p-'))return {id:decodeSafe(u.hash.slice(3)),source};
+    const alias=q.get('r');
+    if(alias&&aliasSlug(alias))return {id:aliasSlug(alias),source};
+    const m=path.match(/^\/(?:r|prompts)\/([^/]+)(?:\/index\.html)?\/?$/);
+    if(m&&m[1]!=='index.html'){
+      const parts=m[1].match(/^([a-z0-9]+)(?:-([fxid]))?$/);
+      const known=parts&&aliasSlug(parts[1]);
+      if(known)return {id:known,source:parts[2]?Object.keys(sourceCodes).find(k=>sourceCodes[k]===parts[2]):source};
+      return {id:decodeSafe(m[1]),source};
+    }
+    return null;
+  }
+  function decodeSafe(x){try{return decodeURIComponent(x)}catch{return x}}
+  function documentUrl(route,origin=location.origin){
+    if(route.byId)return origin+'/r/?'+(sourceCodes[route.source]||'d')+'='+encodeURIComponent(route.id);
+    return share(route.id,route.source,origin);
   }
   function cleanPathShare(slug,key,origin=location.origin) {
     const alias=Object.prototype.hasOwnProperty.call(knownSharePages,slug)?knownSharePages[slug]:null;
@@ -211,7 +236,7 @@
     function step3(){shell(3,'<div data-preview-gate></div>');disposeSocial=mount(container.querySelector('[data-preview-gate]'),resource,key,c,{preview:true,inline:true,demoTarget:options.demoTarget,onBack:()=>{disposeSocial?.();step2();},onGet:()=>{dispose();options.onGet?.();}});}
     step1();return dispose;
   }
-  const api={platforms,isPlatform,postKey,profileOK,config,usable,share,resourceCode,compactRoute,shortPath,cleanPathShare,legacyPreviewShare,label,mount,mountPreview,stepper};
+  const api={platforms,isPlatform,postKey,profileOK,config,usable,share,resourceCode,compactRoute,documentRoute,documentUrl,shortPath,cleanPathShare,legacyPreviewShare,label,mount,mountPreview,stepper};
   root.TLSocial=api;
   if(typeof module!=='undefined'&&module.exports) module.exports=api;
 })(typeof window==='undefined'?globalThis:window);
