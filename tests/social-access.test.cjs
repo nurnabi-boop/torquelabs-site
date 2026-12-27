@@ -21,6 +21,7 @@ for(const [key,suffix] of Object.entries({facebook:'-f',x:'-x',instagram:'-i',di
   assert.equal(SA.share(slug,key,'https://torquelabs.app'),expected);
   assert.deepEqual(SA.shortPath(new URL(expected).pathname),{slug,source:key});
   assert.deepEqual(SA.shortPath(new URL(expected).pathname+'/'),{slug,source:key});
+  assert.deepEqual(SA.shortPath(new URL(expected).pathname+'.html'),{slug,source:key});
 }
 assert.equal(SA.shortPath('/s/missing-f/'),null);
 for(const [name,alias] of [[slug,'claude'],['muse-ai-auto-allow-2','muse'],['clean-your-pc','pc']]){
@@ -30,16 +31,21 @@ for(const [name,alias] of [[slug,'claude'],['muse-ai-auto-allow-2','muse'],['cle
     const local=path.join(base,new URL(clean).pathname);
     const oldlocal=path.join(base,'s',old);
     const html=fs.readFileSync(local,'utf8');
-    assert.equal(html,fs.readFileSync(oldlocal,'utf8'));
+    const oldhtml=fs.readFileSync(oldlocal,'utf8');
+    const legacy=SA.legacyPreviewShare(name,key,'https://torquelabs.app');
+    assert.equal(legacy,'https://torquelabs.app/s/'+old);
+    assert(oldhtml.includes('property="og:url" content="'+legacy+'"'));
+    assert.equal(html,oldhtml.replaceAll(legacy,clean));
     assert(html.includes('property="og:url" content="'+clean+'"'));
     assert(html.includes('rel="canonical" href="'+clean+'"'));
     assert(html.includes('property="og:image"'));
   }
 }
+assert.equal(SA.legacyPreviewShare('new-resource','facebook','https://torquelabs.app'),null);
 assert.equal(SA.share('new-resource','direct','https://torquelabs.app'),'https://torquelabs.app/#p-new-resource');
 assert.equal(SA.compactRoute(new URL(SA.share('new-resource','facebook','https://torquelabs.app',fixture.id)).search).id,SA.resourceCode(fixture.id));
 const server=http.createServer((req,res)=>{
- const u=new URL(req.url,'http://localhost'),f=path.join(base,/^\/r\/[^/]+\/$/.test(u.pathname)||/^\/s\/[a-z0-9-]+\/$/.test(u.pathname)?'/index.html':u.pathname.endsWith('/')?u.pathname+'index.html':u.pathname);
+ const u=new URL(req.url,'http://localhost'),f=path.join(base,/^\/r\/[^/]+\/$/.test(u.pathname)||/^\/s\/[a-z0-9-]+\/$/.test(u.pathname)||(u.pathname.startsWith('/s/')&&u.searchParams.has('fallback'))?'/index.html':u.pathname.endsWith('/')?u.pathname+'index.html':u.pathname);
  if(!f.startsWith(base)){res.writeHead(403);return res.end();}
  fs.readFile(f,(err,data)=>{if(err){res.writeHead(404);return res.end('missing')}const mime={'html':'text/html','js':'application/javascript','css':'text/css'}[f.split('.').pop()];if(mime)res.setHeader('Content-Type',mime);else if(path.extname(f))res.setHeader('Content-Type','application/octet-stream');res.end(data);});
 });
@@ -83,6 +89,18 @@ const server=http.createServer((req,res)=>{
     await page.goto(legacy);await page.locator('#gn').waitFor();assert.equal(new URL(page.url()).searchParams.get('source'),key);
     // A deployment serving the SPA instead of a directory can still resolve the short path.
     await page.goto(share+'/');await page.locator('#gn').waitFor();assert.equal(new URL(page.url()).searchParams.get('source'),key);
+    // Simulate the production symptom: the exact short URL returns the home-page HTML.
+    await page.goto(share+'?fallback=1');await page.locator('#gn').waitFor();
+    assert.equal(new URL(page.url()).hash,'#p-'+slug);assert.equal(new URL(page.url()).searchParams.get('source'),key);
+    assert.equal(await page.locator('#dt').innerText(),fixture.title);
+    // A stripped fragment is reconstructed from the redirect's query alias.
+    await page.goto(origin+'/?r=claude&source='+key);await page.locator('#gn').waitFor();assert.equal(new URL(page.url()).hash,'#p-'+slug);
+    assert.equal(await page.locator('#dt').innerText(),fixture.title);
+    await page.locator('#dlg [data-close]').click();assert.equal(new URL(page.url()).searchParams.get('r'),null);
+    // This is the primary admin-generated link. It bypasses /s/ completely.
+    const compact=SA.share(slug,key,origin,fixture.id);
+    assert.equal(new URL(compact).pathname,'/');assert.equal(SA.compactRoute(new URL(compact).search).source,key);
+    await page.goto(compact);await page.locator('#gn').waitFor();assert.equal(await page.locator('#dt').innerText(),fixture.title);
     await page.goto(share);await identity();
     assert.equal(new URL(page.url()).searchParams.get('source'),key);
     assert.equal(await page.locator('[data-sa-action]').count(),SA.platforms[key].actions.length);
@@ -111,7 +129,7 @@ const server=http.createServer((req,res)=>{
     data.social_access={};await p.goto(origin+'/?source=facebook#p-'+slug);await p.locator('[data-get]').last().waitFor();assert.equal(await p.locator('#dlg .rimg').evaluate(x=>getComputedStyle(x).maskImage),'none');assert.equal(await p.locator('[data-sa-get]').count(),0);await p.locator('#dlg [data-get]').click();await p.locator('#gn').fill('QA Visitor');await p.locator('#gf button[type=submit]').click();await p.locator('#ge').fill('visitor@example.edu');await p.locator('#gs').click();
     if(delivery==='link')await p.getByRole('link',{name:/Open Claude/}).waitFor();if(delivery==='file')await p.getByRole('link',{name:/Download test.zip/}).waitFor();if(delivery==='text')await p.locator('#gc').waitFor();
     data.social_access=settings;await p.goto(origin+'/r/'+slug+'/');await p.locator('#dlg [data-get]').waitFor();assert.equal(new URL(p.url()).hash,'#p-'+slug);
-    for(const u of [origin+'/#p-'+slug,SA.share(slug,'direct',origin),origin+'/s/claude/',origin+'/s/claude-d.html']){
+    for(const u of [origin+'/#p-'+slug,SA.share(slug,'direct',origin),SA.share(slug,'direct',origin,fixture.id),origin+'/s/claude/',origin+'/s/claude-d.html']){
       await p.goto(u);await p.locator('#dlg [data-get]').waitFor();assert.equal(await p.locator('[data-sa-get]').count(),0);
     }
     await p.goto(origin+'/?source=x#p-'+slug);await p.locator('#gn').fill('QA Visitor');await p.locator('#gf button[type=submit]').click();await p.locator('#ge').fill('visitor@example.edu');await p.locator('#gs').click();await p.locator('[data-sa-get]').waitFor();assert(await p.locator('[data-sa-get]').isDisabled());
@@ -122,6 +140,20 @@ const server=http.createServer((req,res)=>{
   const crawler=await browser.newContext({userAgent:'facebookexternalhit/1.1'}),crawlPage=await crawler.newPage();await crawler.route('**/*',r=>new URL(r.request().url()).origin===origin?r.continue():r.fulfill({body:''}));
   const short=SA.share(slug,'facebook',origin);await crawlPage.goto(short);await crawlPage.getByRole('heading',{name:fixture.title}).waitFor();assert.equal(crawlPage.url(),short);await crawler.close();
   console.log('PASS social crawler metadata remains available; normal browser redirects immediately');
+  // A failed live resource request must show a clear recovery state, not the homepage.
+  const failedContext=await browser.newContext(),failedPage=await failedContext.newPage();
+  await failedContext.route('**/*',async r=>{
+    const u=new URL(r.request().url());
+    if(u.origin===origin)return r.continue();
+    if(u.pathname.endsWith('/resources'))return r.fulfill({status:503,headers:{'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'*','Access-Control-Allow-Methods':'GET, POST, OPTIONS'},json:{message:'Temporary failure'}});
+    if(r.request().method()==='OPTIONS')return r.fulfill({status:204,headers:{'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'*','Access-Control-Allow-Methods':'GET, POST, OPTIONS'}});
+    return r.fulfill({body:''});
+  });
+  await failedPage.goto(origin+'/s/claude-f?fallback=1');
+  await failedPage.getByRole('heading',{name:'Resource unavailable'}).waitFor();
+  await failedPage.getByRole('button',{name:'Try again'}).waitFor();
+  assert.equal(new URL(failedPage.url()).hash,'#p-'+slug);
+  await failedContext.close();console.log('PASS failed resource fetch shows retry state');
   // Exercise the actual admin page against a mocked Supabase client.
   const adminContext=await browser.newContext({viewport:{width:1280,height:850},permissions:['clipboard-read','clipboard-write']});
   const admin=await adminContext.newPage();let adminErrors=[];admin.on('pageerror',e=>adminErrors.push(e.message));
@@ -155,7 +187,7 @@ const server=http.createServer((req,res)=>{
   await admin.locator('#sa-x-profile').waitFor();assert.equal(await admin.locator('#sa-x-profile').inputValue(),profiles.x);assert.equal(await admin.locator('#sa-x-post,#sa-x-like,#sa-x-repost').count(),0);assert(await admin.locator('#sa-x-enabled').isChecked());
   await admin.getByText('Follow clicks',{exact:true}).waitFor();
   await admin.locator('#sa-x-copy').click();await admin.getByText('Unlock link created and copied.',{exact:false}).waitFor();
-  assert.equal(await admin.evaluate(()=>navigator.clipboard.readText()),SA.share(slug,'x',origin));
+  assert.equal(await admin.evaluate(()=>navigator.clipboard.readText()),SA.share(slug,'x',origin,fixture.id));
   await admin.locator('#sa-x-preview').click();await admin.locator('[data-sa-preview-name]').fill('QA Visitor');await admin.locator('.sa-preview form button[type=submit]').click();await admin.locator('[data-sa-preview-email]').fill('visitor@example.edu');await admin.locator('.sa-preview form button[type=submit]').click();await admin.locator('.sa-preview [data-sa-get]').waitFor();
   for(const action of SA.platforms.x.actions){const popupPromise=adminContext.waitForEvent('page');await admin.locator('.sa-preview a[data-sa-action="'+action+'"]').click();const popup=await popupPromise;await popup.close();await admin.evaluate(()=>window.dispatchEvent(new Event('focus')));}
   await admin.locator('.sa-preview [data-sa-get]').click();await admin.getByText(/Preview complete/).waitFor();

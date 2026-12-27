@@ -32,7 +32,7 @@ const say=h=>{toast.innerHTML=h;toast.classList.add('on');clearTimeout(tt);tt=se
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 const X='<button type="button" class="x" data-close aria-label="Close"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6 6 18"/></svg></button>';
 const open=html=>{stopSocial();lastFocus=document.activeElement;dlg.classList.remove('fx');dlg.innerHTML=html;ov.hidden=false;document.body.style.overflow='hidden';(dlg.querySelector('input,button.btn')||dlg.querySelector('.x')).focus()};
-const close=()=>{stopSocial();ov.hidden=true;document.body.style.overflow='';{const u=new URL(location.href);['source','f','x','i','d'].forEach(k=>u.searchParams.delete(k));if(u.hash.startsWith('#p-'))u.hash='resources';if(u.href!==location.href)history.replaceState(null,'',u)}if(lastFocus)lastFocus.focus()};
+const close=()=>{pend=null;stopSocial();ov.hidden=true;document.body.style.overflow='';{const u=new URL(location.href);['source','f','x','i','d','r'].forEach(k=>u.searchParams.delete(k));if(u.hash.startsWith('#p-'))u.hash='resources';if(u.href!==location.href)history.replaceState(null,'',u)}if(lastFocus)lastFocus.focus()};
 ov.addEventListener('click',e=>{if(e.target==ov||e.target.closest('[data-close]'))close()});
 addEventListener('keydown',e=>{if(e.key=='Escape'&&!ov.hidden)close()});
 const doCopy=async p=>{try{await navigator.clipboard.writeText(p.t);say('<b>Copied.</b> Paste it into ChatGPT, Claude or Gemini.')}catch(e){say('Copy did not work here. Select the text and copy it.');showPrompt(p)}};
@@ -45,7 +45,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-copy]');if
 /* ---------- resources from the admin panel ---------- */
 const SBU='https://goiyrsvtcjvqiyysvsew.supabase.co',SBK='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdvaXlyc3Z0Y2p2cWl5eXN2c2V3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY5NTE1NzAsImV4cCI6MjExMjUyNzU3MH0.Co7CzfJH77V8sUhT3vWgMyjIrB32FgsDpkK-7V223a0';
 const SBH={apikey:SBK,Authorization:'Bearer '+SBK};
-let RES=null,pend=null;
+let RES=null,pend=null,resourceLoadFailed=false;
 const fill=(html,p)=>{stopSocial();if(ov.hidden)open(html);else{dlg.innerHTML=html;(dlg.querySelector('input,.btn')||dlg.querySelector('.x')).focus()}const im=p&&p.img&&/^https:\/\//.test(p.img)?p.img:'';dlg.classList.toggle('fx',!!im);if(im)dlg.style.setProperty('--fx','url("'+im.replace(/["\\\n()\s]/g,encodeURIComponent)+'")');else dlg.style.removeProperty('--fx')};
 const DL='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>';
 const usr=()=>{try{return JSON.parse(store.get('tl-user'))||{}}catch(e){return {}}};
@@ -93,7 +93,7 @@ const done=(p,r,n,m)=>{
  fill(rhead('Thanks, '+n)+'<p class="lead" style="font-size:16px">We will email you at '+esc(m)+' about <b>'+esc(p.n)+'</b>.</p>');
 };
 const openRes=s=>{
- if(RES===null){pend=s;return}
+ if(RES===null){pend=s;fill(rhead('Loading resource…')+'<p class="lead" role="status">Please wait while we open your resource.</p>');return}
  try{s=decodeURIComponent(s)}catch{}
  const p=RES.find(x=>x.id==s||social.resourceCode(x.rid)===s);
  if(p){
@@ -104,7 +104,9 @@ const openRes=s=>{
   }
   return showRes(p);
  }
- const q=PROMPTS.find(x=>x.id==s);if(q)showPrompt(q);
+ const q=PROMPTS.find(x=>x.id==s);if(q)return showPrompt(q);
+ fill(rhead('Resource unavailable')+'<p class="lead" role="alert">'+(resourceLoadFailed?'We could not load the resource. Check your connection and try again.':'This resource may have been moved or unpublished.')+'</p><button type="button" class="btn" data-resource-retry>Try again<i>'+A+'</i></button>');
+ dlg.querySelector('[data-resource-retry]').addEventListener('click',()=>location.reload());
 };
 
 document.addEventListener('click',e=>{const b=e.target.closest('[data-get]');if(!b||!RES)return;const p=RES.find(x=>x.id==b.dataset.get);if(p)getRes(p,location.hash==='#p-'+encodeURIComponent(p.id)||social.compactRoute(location.search)?.id===social.resourceCode(p.rid)?sourceFromLink():'direct')});
@@ -112,7 +114,7 @@ fetch(SBU+'/rest/v1/resources?select=id,title,slug,category,summary,tags,image_u
  RES=d.map(r=>({db:1,id:r.slug,rid:r.id,c:r.category,n:r.title,d:r.summary||'',m:[...(r.tags||[]),...(r.download_count>=10?[r.download_count.toLocaleString('en-US')+(r.delivery=='text'?' copies':' downloads')]:[])],img:r.image_url,del:r.delivery,pt:r.price_type,price:r.price,cur:r.currency,b:r.button_label,dc:r.download_count,social:r.social_access}));
  const ord=['Software','Ebooks','Prompts','Templates'],cats=[...new Set(RES.map(p=>p.c))].sort((a,b)=>(ord.indexOf(a)+1||99)-(ord.indexOf(b)+1||99));
  G.resources.load(RES,cats);
-}).catch(()=>{RES=[]}).finally(()=>{if(pend){const s=pend;pend=null;openRes(s)}});
+}).catch(()=>{RES=[];resourceLoadFailed=true}).finally(()=>{if(pend){const s=pend;pend=null;openRes(s)}});
 
 /* ---------- marquee ---------- */
 const W=[['ChatGPT','chatgpt'],['Claude','claude'],['Gemini','gemini'],['Google Chrome','chrome'],['Facebook','facebook'],['Instagram','instagram'],['TikTok','tiktok'],['Excel','excel'],['Messenger','messenger']];

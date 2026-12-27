@@ -25,7 +25,27 @@
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Outfit:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/site.css?v=5">
 <link rel="stylesheet" href="/a/social-access.css?v=5">
-<script>if(/^\/admin\/?$/.test(location.pathname))location.replace('/admin/index.html'+location.search+location.hash);document.documentElement.classList.add('js')</script>
+<script>
+(function(){
+  document.documentElement.classList.add('js');
+  if(/^\/admin\/?$/.test(location.pathname)){location.replace('/admin/index.html'+location.search+location.hash);return;}
+  // Resolve a short share URL before the main application or any cached JS runs.
+  var aliases={claude:'claude-ultra-free-for-6-months-open-source',muse:'muse-ai-auto-allow-2',pc:'clean-your-pc'};
+  var platforms={f:'facebook',x:'x',i:'instagram',d:'direct'};
+  var match=location.pathname.match(/^\/s\/([a-z0-9]+)(?:-([fxid]))?(?:\.html)?\/?$/);
+  var u=new URL(location.href);
+  var alias=match?match[1]:u.pathname==='/'?u.searchParams.get('r'):null;
+  if(!alias||!Object.prototype.hasOwnProperty.call(aliases,alias))return;
+  var source=match?platforms[match[2]||'d']:u.searchParams.get('source');
+  if(match||!u.hash){
+    u.pathname='/';u.searchParams.set('v','7');u.searchParams.set('r',alias);
+    if(['facebook','x','instagram'].includes(source))u.searchParams.set('source',source);else u.searchParams.delete('source');
+    u.hash='p-'+aliases[alias];
+    // Replace the address before the app reads it; no dependency on a second network request.
+    history.replaceState(null,'',u.href);
+  }
+})();
+</script>
 </head>
 <body id="top">
 
@@ -303,8 +323,8 @@
 </div></footer>
 <div class="ov" id="ov" hidden><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="dt" id="dlg"></div></div>
 <div class="toast" id="toast" role="status"></div>
-<script src="/a/social-access.js?v=6"></script>
-<script src="/app.js?v=6"></script>
+<script src="/a/social-access.js?v=7"></script>
+<script src="/app.js?v=7"></script>
 </body>
 </html>
 

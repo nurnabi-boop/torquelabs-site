@@ -1,1 +1,1 @@
-Promise.all([1,2,3,4,5].map(i=>fetch('/a/j'+i+'.js?v=6').then(r=>r.text()))).then(p=>{const s=document.createElement('script');s.textContent=p.join('');document.body.appendChild(s)});
+Promise.all([1,2,3,4,5].map(i=>fetch('/a/j'+i+'.js?v=7').then(r=>r.text()))).then(p=>{const s=document.createElement('script');s.textContent=p.join('');document.body.appendChild(s)});

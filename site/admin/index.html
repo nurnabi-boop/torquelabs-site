@@ -515,7 +515,7 @@ body.drawer-on{overflow:hidden}
 </aside>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="/a/tl-config.js"></script>
-<script src="/a/social-access.js?v=6"></script>
+<script src="/a/social-access.js?v=7"></script>
 <script>
 (function () {
   var C = window.TL_CONFIG;
@@ -869,7 +869,10 @@ let count=(key,items=d.rows)=>items.reduce((n,r)=>n+(key==='all'||key===r.verdic
       var info=el("div","share-link-info"),head=el("div","share-link-label");head.appendChild(el("strong","",label));
       var active=k!=="direct"&&p.price_type!=="paid"&&p.delivery!=="none"&&SA.usable(SA.config(p.social_access,k),k);
       head.appendChild(el("span","share-link-status "+(active?"active":""),k==="direct"?"No unlock":active?"Unlock enabled":"No unlock · configure"));
-      info.appendChild(head);info.appendChild(link);row.appendChild(info);
+      info.appendChild(head);info.appendChild(link);
+      var preview=SA.legacyPreviewShare(p.slug,k,location.origin);
+      if(preview){var previewLink=el("a","hint","Resource preview link (legacy)");previewLink.href=preview;previewLink.target="_blank";previewLink.rel="noopener noreferrer";previewLink.style.display="block";previewLink.style.marginTop="4px";info.appendChild(previewLink);}
+      row.appendChild(info);
       var copy=el("button","btn ghost","Copy");copy.type="button";copy.setAttribute("aria-label","Copy "+label+" link");copy.onclick=async function(){try{await navigator.clipboard.writeText(url);copy.textContent="Copied";}catch{window.prompt("Copy link",url);}};row.appendChild(copy);list.appendChild(row);
     });
     dialog.appendChild(list);
@@ -895,7 +898,7 @@ let count=(key,items=d.rows)=>items.reduce((n,r)=>n+(key==='all'||key===r.verdic
       var td = el("td"), rn = el("div", "rn"), th;
       if (p.image_url) { th = el("img", "thumb"); th.src = p.image_url; th.alt = ""; } else th = el("div", "thumb", p.category);
       var nm = el("div"); nm.appendChild(el("b", "", p.title));
-      var sm = el("small", "", p.category + " · "); var lk = el("a", "", "View on site"); lk.href = p.slug ? location.origin+"/?v=6#p-"+encodeURIComponent(p.slug) : SA.share(p.slug,"direct",location.origin,p.id); lk.target = "_blank"; lk.rel = "noopener"; sm.appendChild(lk); nm.appendChild(sm);
+      var sm = el("small", "", p.category + " · "); var lk = el("a", "", "View on site"); lk.href = p.slug ? location.origin+"/?v=7#p-"+encodeURIComponent(p.slug) : SA.share(p.slug,"direct",location.origin,p.id); lk.target = "_blank"; lk.rel = "noopener"; sm.appendChild(lk); nm.appendChild(sm);
       rn.appendChild(th); rn.appendChild(nm); td.appendChild(rn); tr.appendChild(td);
       tr.appendChild(el("td", "", ({ link: "Link", file: "File", text: "Text", none: "Coming soon" })[p.delivery] || ""));
       tr.appendChild(el("td", "n", money(p) || "Free"));
