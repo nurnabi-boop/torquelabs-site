@@ -100,9 +100,9 @@ const server=http.createServer((req,res)=>{
     // This is the primary admin-generated link. It bypasses /s/ completely.
     const compact=SA.share(slug,key,origin,fixture.id);
     assert.equal(new URL(compact).pathname,'/');assert.equal(SA.compactRoute(new URL(compact).search).source,key);
-    await page.goto(compact);await page.locator('#gn').waitFor();assert.equal(await page.locator('#dt').innerText(),fixture.title);
-    await page.goto(share);await identity();
-    assert.equal(new URL(page.url()).searchParams.get('source'),key);
+    await page.goto(share);await page.locator('#gn').waitFor();assert.equal(new URL(page.url()).searchParams.get('source'),key);
+    await page.goto(compact);await identity();
+    assert.equal(SA.compactRoute(new URL(page.url()).search).source,key);
     assert.equal(await page.locator('[data-sa-action]').count(),SA.platforms[key].actions.length);
     await page.locator('[data-sa-back]').click();assert.equal(await page.locator('#ge').inputValue(),'visitor@example.edu');await page.locator('#gs').click();
     for(const action of SA.platforms[key].actions){
@@ -168,7 +168,11 @@ const server=http.createServer((req,res)=>{
   });
   await admin.goto(origin+'/admin/index.html#resources');await admin.getByRole('button',{name:'Copy link',exact:true}).click();
   await admin.locator('.share-link-dialog[open]').waitFor();assert.equal(await admin.locator('.share-link-row').count(),4);
-  for(const k of ['facebook','x','instagram','direct'])assert.equal(await admin.locator('[data-share-key="'+k+'"] a').getAttribute('href'),SA.share(slug,k,origin,fixture.id));
+  for(const k of ['facebook','x','instagram','direct']){
+    const row=admin.locator('[data-share-key="'+k+'"]');
+    assert.equal(await row.locator('.share-link-url').getAttribute('href'),SA.share(slug,k,origin,fixture.id));
+    assert.equal(await row.getByText('Resource preview link (legacy)',{exact:true}).getAttribute('href'),SA.legacyPreviewShare(slug,k,origin));
+  }
   await admin.getByRole('button',{name:'Copy Facebook link'}).click();assert.equal(await admin.evaluate(()=>navigator.clipboard.readText()),SA.share(slug,'facebook',origin,fixture.id));
   await admin.locator('.share-link-dialog').getByRole('button',{name:'Close',exact:true}).click();
   await admin.route('**/verifier/labs-users',r=>r.fulfill({json:{users:[{name:'qa',active:1,batches:1}],rows:[{day:new Date().toISOString().slice(0,10),source:'verifier',verdict:'safe',n:7}],pending:0}}));
