@@ -54,14 +54,22 @@
     if(!/^[0-9a-f]{32}$/i.test(hex))return '';
     return btoa(hex.match(/../g).map(h=>String.fromCharCode(parseInt(h,16))).join('')).replace(/=/g,'').replace(/\+/g,'-').replace(/\//g,'_');
   }
+  const readableSlug = value => /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(String(value||'')) && String(value).length<=160;
+  const aliasSlug = alias => Object.keys(knownSharePages).find(slug=>knownSharePages[slug]===alias);
   function share(slug,key,origin=location.origin,id) {
     const code=sourceCodes[key]||'d';
+    const alias=Object.prototype.hasOwnProperty.call(knownSharePages,slug)?knownSharePages[slug]:null;
+    // The short, readable name lives on the root query, avoiding the host's /s/ redirect.
+    if(alias)return origin+'/?'+alias+(code==='d'?'':'-'+code);
+    // Full, unique existing slugs for other resources; a reserved alias cannot shadow a resource.
+    if(readableSlug(slug)&&!aliasSlug(slug))return origin+'/?'+slug+'-'+code;
     const rid=resourceCode(id);
-    // Prefer the root query route for real resources: it cannot be lost by
-    // a proxy that redirects unknown /s/ paths to the homepage.
-    if(rid)return origin+'/?'+code+'='+rid;
-    if(Object.prototype.hasOwnProperty.call(knownSharePages,slug))return origin+'/s/'+knownSharePages[slug]+(code==='d'?'':'-'+code);
-    return origin+'/'+(isPlatform(key)?'?source='+key:'')+'#p-'+encodeURIComponent(slug);
+    return rid?origin+'/?'+code+'='+rid:origin+'/'+(isPlatform(key)?'?source='+key:'')+'#p-'+encodeURIComponent(slug);
+  }
+  function cleanPathShare(slug,key,origin=location.origin) {
+    const alias=Object.prototype.hasOwnProperty.call(knownSharePages,slug)?knownSharePages[slug]:null;
+    const code=sourceCodes[key]||'d';
+    return alias?origin+'/s/'+alias+(code==='d'?'':'-'+code):null;
   }
   function legacyPreviewShare(slug,key,origin=location.origin) {
     const alias=knownSharePages[slug];
@@ -76,9 +84,22 @@
   }
   function compactRoute(search) {
     const query=new URLSearchParams(search);
+    // Retain every previously generated UUID-based link, and accept f=claude as an alias.
     for(const [source,code] of Object.entries(sourceCodes)){
-      const id=query.get(code);
-      if(id&&/^[A-Za-z0-9_-]{22}$/.test(id))return {source,id};
+      const value=query.get(code);
+      if(!value)continue;
+      const alias=aliasSlug(value);
+      if(alias)return {source,id:alias,param:code};
+      if(/^[A-Za-z0-9_-]{22}$/.test(value))return {source,id:value,param:code};
+    }
+    for(const [param,value] of query){
+      if(value!=='')continue;
+      const direct=aliasSlug(param);
+      if(direct)return {source:'direct',id:direct,param};
+      const m=param.match(/^(.+)-([fxid])$/);
+      if(!m||!readableSlug(m[1]))continue;
+      const source=Object.keys(sourceCodes).find(k=>sourceCodes[k]===m[2]);
+      return {source,id:aliasSlug(m[1])||m[1],param};
     }
     return null;
   }
@@ -190,7 +211,7 @@
     function step3(){shell(3,'<div data-preview-gate></div>');disposeSocial=mount(container.querySelector('[data-preview-gate]'),resource,key,c,{preview:true,inline:true,demoTarget:options.demoTarget,onBack:()=>{disposeSocial?.();step2();},onGet:()=>{dispose();options.onGet?.();}});}
     step1();return dispose;
   }
-  const api={platforms,isPlatform,postKey,profileOK,config,usable,share,resourceCode,compactRoute,shortPath,legacyPreviewShare,label,mount,mountPreview,stepper};
+  const api={platforms,isPlatform,postKey,profileOK,config,usable,share,resourceCode,compactRoute,shortPath,cleanPathShare,legacyPreviewShare,label,mount,mountPreview,stepper};
   root.TLSocial=api;
   if(typeof module!=='undefined'&&module.exports) module.exports=api;
 })(typeof window==='undefined'?globalThis:window);

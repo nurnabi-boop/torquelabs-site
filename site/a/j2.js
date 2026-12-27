@@ -32,7 +32,7 @@ const say=h=>{toast.innerHTML=h;toast.classList.add('on');clearTimeout(tt);tt=se
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 const X='<button type="button" class="x" data-close aria-label="Close"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6 6 18"/></svg></button>';
 const open=html=>{stopSocial();lastFocus=document.activeElement;dlg.classList.remove('fx');dlg.innerHTML=html;ov.hidden=false;document.body.style.overflow='hidden';(dlg.querySelector('input,button.btn')||dlg.querySelector('.x')).focus()};
-const close=()=>{pend=null;stopSocial();ov.hidden=true;document.body.style.overflow='';{const u=new URL(location.href);['source','f','x','i','d','r'].forEach(k=>u.searchParams.delete(k));if(u.hash.startsWith('#p-'))u.hash='resources';if(u.href!==location.href)history.replaceState(null,'',u)}if(lastFocus)lastFocus.focus()};
+const close=()=>{pend=null;stopSocial();ov.hidden=true;document.body.style.overflow='';{const u=new URL(location.href);const shareKey=window.TLSocial?.compactRoute(u.search)?.param;if(shareKey)u.searchParams.delete(shareKey);['source','f','x','i','d','r'].forEach(k=>u.searchParams.delete(k));if(u.hash.startsWith('#p-'))u.hash='resources';if(u.href!==location.href)history.replaceState(null,'',u)}if(lastFocus)lastFocus.focus()};
 ov.addEventListener('click',e=>{if(e.target==ov||e.target.closest('[data-close]'))close()});
 addEventListener('keydown',e=>{if(e.key=='Escape'&&!ov.hidden)close()});
 const doCopy=async p=>{try{await navigator.clipboard.writeText(p.t);say('<b>Copied.</b> Paste it into ChatGPT, Claude or Gemini.')}catch(e){say('Copy did not work here. Select the text and copy it.');showPrompt(p)}};
@@ -109,7 +109,7 @@ const openRes=s=>{
  dlg.querySelector('[data-resource-retry]').addEventListener('click',()=>location.reload());
 };
 
-document.addEventListener('click',e=>{const b=e.target.closest('[data-get]');if(!b||!RES)return;const p=RES.find(x=>x.id==b.dataset.get);if(p)getRes(p,location.hash==='#p-'+encodeURIComponent(p.id)||social.compactRoute(location.search)?.id===social.resourceCode(p.rid)?sourceFromLink():'direct')});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-get]');if(!b||!RES)return;const p=RES.find(x=>x.id==b.dataset.get);if(p){const routeId=social.compactRoute(location.search)?.id;getRes(p,location.hash==='#p-'+encodeURIComponent(p.id)||routeId===p.id||routeId===social.resourceCode(p.rid)?sourceFromLink():'direct')}});
 fetch(SBU+'/rest/v1/resources?select=id,title,slug,category,summary,tags,image_url,delivery,price_type,price,currency,button_label,download_count,social_access&published=eq.true&order=sort_order.asc,created_at.desc',{headers:SBH}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{
  RES=d.map(r=>({db:1,id:r.slug,rid:r.id,c:r.category,n:r.title,d:r.summary||'',m:[...(r.tags||[]),...(r.download_count>=10?[r.download_count.toLocaleString('en-US')+(r.delivery=='text'?' copies':' downloads')]:[])],img:r.image_url,del:r.delivery,pt:r.price_type,price:r.price,cur:r.currency,b:r.button_label,dc:r.download_count,social:r.social_access}));
  const ord=['Software','Ebooks','Prompts','Templates'],cats=[...new Set(RES.map(p=>p.c))].sort((a,b)=>(ord.indexOf(a)+1||99)-(ord.indexOf(b)+1||99));

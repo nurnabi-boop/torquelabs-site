@@ -17,16 +17,21 @@ assert.equal(SA.postKey('https://facebook.com/story.php?story_fbid=1&id=2','face
 assert.equal(SA.profileOK('https://x.com/demo/status/123','x'),false);
 assert(SA.usable({enabled:true,post:'',profile:'https://www.facebook.com/profile.php?id=61578837823777',actions:['follow']},'facebook'));
 for(const [key,suffix] of Object.entries({facebook:'-f',x:'-x',instagram:'-i',direct:''})){
-  const expected='https://torquelabs.app/s/claude'+suffix;
+  const expected='https://torquelabs.app/?claude'+suffix;
+  assert.equal(SA.share(slug,key,'https://torquelabs.app',fixture.id),expected);
   assert.equal(SA.share(slug,key,'https://torquelabs.app'),expected);
-  assert.deepEqual(SA.shortPath(new URL(expected).pathname),{slug,source:key});
-  assert.deepEqual(SA.shortPath(new URL(expected).pathname+'/'),{slug,source:key});
-  assert.deepEqual(SA.shortPath(new URL(expected).pathname+'.html'),{slug,source:key});
+  assert.equal(SA.compactRoute(new URL(expected).search).id,slug);
+  assert.equal(SA.compactRoute(new URL(expected).search).source,key);
+  assert.equal(SA.compactRoute(new URL(expected+'&fbclid=example').search).source,key);
+  const oldPath=SA.cleanPathShare(slug,key,'https://torquelabs.app');
+  assert.deepEqual(SA.shortPath(new URL(oldPath).pathname),{slug,source:key});
+  assert.deepEqual(SA.shortPath(new URL(oldPath).pathname+'/'),{slug,source:key});
+  assert.deepEqual(SA.shortPath(new URL(oldPath).pathname+'.html'),{slug,source:key});
 }
 assert.equal(SA.shortPath('/s/missing-f/'),null);
 for(const [name,alias] of [[slug,'claude'],['muse-ai-auto-allow-2','muse'],['clean-your-pc','pc']]){
   for(const [key,suffix] of Object.entries({facebook:'-f',x:'-x',instagram:'-i',direct:''})){
-    const clean=SA.share(name,key,'https://torquelabs.app');
+    const clean=SA.cleanPathShare(name,key,'https://torquelabs.app');
     const old=alias+(suffix||'-d')+'.html';
     const local=path.join(base,new URL(clean).pathname);
     const oldlocal=path.join(base,'s',old);
@@ -42,8 +47,13 @@ for(const [name,alias] of [[slug,'claude'],['muse-ai-auto-allow-2','muse'],['cle
   }
 }
 assert.equal(SA.legacyPreviewShare('new-resource','facebook','https://torquelabs.app'),null);
-assert.equal(SA.share('new-resource','direct','https://torquelabs.app'),'https://torquelabs.app/#p-new-resource');
-assert.equal(SA.compactRoute(new URL(SA.share('new-resource','facebook','https://torquelabs.app',fixture.id)).search).id,SA.resourceCode(fixture.id));
+assert.equal(SA.share('new-resource','direct','https://torquelabs.app'),'https://torquelabs.app/?new-resource-d');
+assert.equal(SA.compactRoute(new URL(SA.share('new-resource','facebook','https://torquelabs.app',fixture.id)).search).id,'new-resource');
+assert.equal(SA.compactRoute('?f='+SA.resourceCode(fixture.id)).id,SA.resourceCode(fixture.id));
+assert.equal(SA.compactRoute('?f=claude').id,slug);
+assert.equal(SA.compactRoute('?resource-ending-f-d').id,'resource-ending-f');
+assert.equal(SA.compactRoute('?utm_source=facebook'),null);
+assert.equal(SA.compactRoute(new URL(SA.share('claude','facebook','https://torquelabs.app',fixture.id)).search).id,SA.resourceCode(fixture.id));
 const server=http.createServer((req,res)=>{
  const u=new URL(req.url,'http://localhost'),f=path.join(base,/^\/r\/[^/]+\/$/.test(u.pathname)||/^\/s\/[a-z0-9-]+\/$/.test(u.pathname)||(u.pathname.startsWith('/s/')&&u.searchParams.has('fallback'))?'/index.html':u.pathname.endsWith('/')?u.pathname+'index.html':u.pathname);
  if(!f.startsWith(base)){res.writeHead(403);return res.end();}
@@ -69,7 +79,7 @@ const server=http.createServer((req,res)=>{
       // Never click a real social post during tests.
       return route.fulfill({status:200,body:'',contentType:'text/plain'});
     });
-    const share=SA.share(slug,key,origin);
+    const share=SA.cleanPathShare(slug,key,origin);
     const response=await page.request.get(share);assert.equal(response.status(),200);assert.equal(response.headers()['content-type'],undefined);const metadata=await response.text();
     assert(metadata.includes('property="og:title" content="'+fixture.title+'"'));
     assert(metadata.indexOf('location.replace')<metadata.indexOf('</head>'));assert(!metadata.includes('setTimeout(function(){location.replace'));
@@ -101,7 +111,10 @@ const server=http.createServer((req,res)=>{
     const compact=SA.share(slug,key,origin,fixture.id);
     assert.equal(new URL(compact).pathname,'/');assert.equal(SA.compactRoute(new URL(compact).search).source,key);
     await page.goto(share);await page.locator('#gn').waitFor();assert.equal(new URL(page.url()).searchParams.get('source'),key);
-    await page.goto(compact);await identity();
+    const oldCode=({facebook:'f',x:'x',instagram:'i'})[key];
+    await page.goto(origin+'/?'+oldCode+'='+SA.resourceCode(fixture.id));await page.locator('#gn').waitFor();
+    assert.equal(await page.locator('#dt').innerText(),fixture.title);
+    await page.goto(compact+'&fbclid=test');await identity();
     assert.equal(SA.compactRoute(new URL(page.url()).search).source,key);
     assert.equal(await page.locator('[data-sa-action]').count(),SA.platforms[key].actions.length);
     await page.locator('[data-sa-back]').click();assert.equal(await page.locator('#ge').inputValue(),'visitor@example.edu');await page.locator('#gs').click();
@@ -118,6 +131,9 @@ const server=http.createServer((req,res)=>{
     if(viewport.width===375){const rect=await page.locator('.sa-flow').boundingBox();assert(rect.width<=375);assert(await page.locator('[data-sa-get]').isVisible());}
     await page.locator('[data-sa-get]').click();await page.getByRole('link',{name:/Open Claude/}).waitFor();
     assert.equal(claims.length,1);assert.equal(claims[0].p_source,key);assert(events.some(e=>e.p_event==='follow_click'));assert(!events.some(e=>e.p_event==='like_click'||e.p_event==='repost_click'));
+    await page.locator('#dlg [data-close]').click();
+    assert.equal(SA.compactRoute(new URL(page.url()).search),null);
+    await page.reload();await page.locator('#ov').waitFor({state:'hidden'});
     assert.deepEqual(errors,[]);await context.close();
     console.log('PASS',key,viewport.width,'ordered clicks, return, reload, claim, source, layout');
    }
@@ -129,7 +145,7 @@ const server=http.createServer((req,res)=>{
     data.social_access={};await p.goto(origin+'/?source=facebook#p-'+slug);await p.locator('[data-get]').last().waitFor();assert.equal(await p.locator('#dlg .rimg').evaluate(x=>getComputedStyle(x).maskImage),'none');assert.equal(await p.locator('[data-sa-get]').count(),0);await p.locator('#dlg [data-get]').click();await p.locator('#gn').fill('QA Visitor');await p.locator('#gf button[type=submit]').click();await p.locator('#ge').fill('visitor@example.edu');await p.locator('#gs').click();
     if(delivery==='link')await p.getByRole('link',{name:/Open Claude/}).waitFor();if(delivery==='file')await p.getByRole('link',{name:/Download test.zip/}).waitFor();if(delivery==='text')await p.locator('#gc').waitFor();
     data.social_access=settings;await p.goto(origin+'/r/'+slug+'/');await p.locator('#dlg [data-get]').waitFor();assert.equal(new URL(p.url()).hash,'#p-'+slug);
-    for(const u of [origin+'/#p-'+slug,SA.share(slug,'direct',origin),SA.share(slug,'direct',origin,fixture.id),origin+'/s/claude/',origin+'/s/claude-d.html']){
+    for(const u of [origin+'/#p-'+slug,SA.cleanPathShare(slug,'direct',origin),SA.share(slug,'direct',origin,fixture.id),origin+'/?d='+SA.resourceCode(fixture.id),origin+'/s/claude/',origin+'/s/claude-d.html']){
       await p.goto(u);await p.locator('#dlg [data-get]').waitFor();assert.equal(await p.locator('[data-sa-get]').count(),0);
     }
     await p.goto(origin+'/?source=x#p-'+slug);await p.locator('#gn').fill('QA Visitor');await p.locator('#gf button[type=submit]').click();await p.locator('#ge').fill('visitor@example.edu');await p.locator('#gs').click();await p.locator('[data-sa-get]').waitFor();assert(await p.locator('[data-sa-get]').isDisabled());
@@ -138,7 +154,7 @@ const server=http.createServer((req,res)=>{
 
   // A social crawler receives resource-specific metadata and still stays on the short share page.
   const crawler=await browser.newContext({userAgent:'facebookexternalhit/1.1'}),crawlPage=await crawler.newPage();await crawler.route('**/*',r=>new URL(r.request().url()).origin===origin?r.continue():r.fulfill({body:''}));
-  const short=SA.share(slug,'facebook',origin);await crawlPage.goto(short);await crawlPage.getByRole('heading',{name:fixture.title}).waitFor();assert.equal(crawlPage.url(),short);await crawler.close();
+  const short=SA.cleanPathShare(slug,'facebook',origin);await crawlPage.goto(short);await crawlPage.getByRole('heading',{name:fixture.title}).waitFor();assert.equal(crawlPage.url(),short);await crawler.close();
   console.log('PASS social crawler metadata remains available; normal browser redirects immediately');
   // A failed live resource request must show a clear recovery state, not the homepage.
   const failedContext=await browser.newContext(),failedPage=await failedContext.newPage();

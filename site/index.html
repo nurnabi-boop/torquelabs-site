@@ -38,7 +38,7 @@
   if(!alias||!Object.prototype.hasOwnProperty.call(aliases,alias))return;
   var source=match?platforms[match[2]||'d']:u.searchParams.get('source');
   if(match||!u.hash){
-    u.pathname='/';u.searchParams.set('v','7');u.searchParams.set('r',alias);
+    u.pathname='/';u.searchParams.set('v','8');u.searchParams.set('r',alias);
     if(['facebook','x','instagram'].includes(source))u.searchParams.set('source',source);else u.searchParams.delete('source');
     u.hash='p-'+aliases[alias];
     // Replace the address before the app reads it; no dependency on a second network request.
@@ -323,8 +323,8 @@
 </div></footer>
 <div class="ov" id="ov" hidden><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="dt" id="dlg"></div></div>
 <div class="toast" id="toast" role="status"></div>
-<script src="/a/social-access.js?v=7"></script>
-<script src="/app.js?v=7"></script>
+<script src="/a/social-access.js?v=8"></script>
+<script src="/app.js?v=8"></script>
 </body>
 </html>
 

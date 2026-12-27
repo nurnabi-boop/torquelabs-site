@@ -23,7 +23,7 @@
 <style>
 :root{color-scheme:light}*{box-sizing:border-box}body{margin:0;background:#f8faf6;color:#183300;font:16px/1.55 Arial,sans-serif;display:grid;min-height:100vh;place-items:center;padding:24px}.card{width:min(620px,100%);background:#fff;border:1px solid #e2eadb;border-radius:20px;overflow:hidden;box-shadow:0 20px 60px #16330012}.card img{display:block;width:100%;aspect-ratio:1200/630;object-fit:cover;background:#edf4e8}.body{padding:26px}.eyebrow{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#55734a;font-weight:700}h1{font-size:clamp(26px,5vw,38px);line-height:1.1;letter-spacing:-.04em;margin:10px 0 12px}p{color:#53614d;margin:0 0 22px}.btn{display:inline-flex;background:#163300;color:#fff;text-decoration:none;padding:12px 18px;border-radius:10px;font-weight:700}.brand{font-weight:700;color:#163300;margin-bottom:14px}
 </style>
-<script>(function(){var source='instagram',u=new URL(location.origin+"/");u.searchParams.set("v","7");u.searchParams.set("r","claude");u.hash='p-claude-ultra-free-for-6-months-open-source';if(["facebook","x","instagram"].includes(source))u.searchParams.set("source",source);if(!/bot|crawler|spider|facebookexternalhit|whatsapp|twitterbot|linkedinbot|slackbot|discordbot/i.test(navigator.userAgent)){document.documentElement.style.visibility="hidden";location.replace(u.href);}})();</script>
+<script>(function(){var source='instagram',u=new URL(location.origin+"/");u.searchParams.set("v","8");u.searchParams.set("r","claude");u.hash='p-claude-ultra-free-for-6-months-open-source';if(["facebook","x","instagram"].includes(source))u.searchParams.set("source",source);if(!/bot|crawler|spider|facebookexternalhit|whatsapp|twitterbot|linkedinbot|slackbot|discordbot/i.test(navigator.userAgent)){document.documentElement.style.visibility="hidden";location.replace(u.href);}})();</script>
 </head>
 <body>
 <main class="card">
@@ -33,7 +33,7 @@
 <div class="eyebrow">Resource</div>
 <h1>Claude Ultra Free for 6 Months (Open Source)</h1>
 <p>Anthropic’s official six-month Claude offer for eligible open-source developers. Check the requirements and apply through the official programme.</p>
-<a class="btn" href="https://torquelabs.app/?v=7&amp;r=claude&amp;source=instagram#p-claude-ultra-free-for-6-months-open-source">Open resource →</a>
+<a class="btn" href="https://torquelabs.app/?v=8&amp;r=claude&amp;source=instagram#p-claude-ultra-free-for-6-months-open-source">Open resource →</a>
 </div>
 </main>
 
