@@ -17,13 +17,7 @@ SSH = ["ssh", "-i", str(KEY), "-o", "IdentitiesOnly=yes",
 def call(cmd, **kwargs):
     subprocess.run(cmd, cwd=ROOT, check=True, **kwargs)
 
-def main():
-    if len(sys.argv) != 2 or sys.argv[1] not in {"status", "deploy", "rollback"}:
-        raise SystemExit("Usage: python deploy/direct.py status|deploy|rollback")
-    action = sys.argv[1]
-    if action != "deploy":
-        call(SSH + [action])
-        return
+def check():
     # app.js loads these intentionally split fragments and concatenates them
     # in this exact order. Check that executable bundle, not each fragment.
     fragments = [SITE / "a" / f"j{i}.js" for i in range(1, 6)]
@@ -35,6 +29,18 @@ def main():
         if file not in fragments:
             call(["node", "--check", str(file)])
     call(["node", "tests/social-access.test.cjs"])
+
+def main():
+    if len(sys.argv) != 2 or sys.argv[1] not in {"status", "check", "deploy", "rollback"}:
+        raise SystemExit("Usage: python deploy/direct.py status|check|deploy|rollback")
+    action = sys.argv[1]
+    if action == "check":
+        check()
+        return
+    if action != "deploy":
+        call(SSH + [action])
+        return
+    check()
     with tempfile.TemporaryFile() as archive:
         with tarfile.open(fileobj=archive, mode="w:gz") as tf:
             for path in sorted(SITE.rglob("*")):
