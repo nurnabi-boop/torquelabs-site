@@ -1,6 +1,5 @@
 #!/usr/bin/env python3
 """Run from local Torque Labs checkout; direct SSH, no GitHub push required."""
-import os
 from pathlib import Path
 import subprocess
 import sys
@@ -25,8 +24,16 @@ def main():
     if action != "deploy":
         call(SSH + [action])
         return
+    # app.js loads these intentionally split fragments and concatenates them
+    # in this exact order. Check that executable bundle, not each fragment.
+    fragments = [SITE / "a" / f"j{i}.js" for i in range(1, 6)]
+    with tempfile.TemporaryDirectory() as temp:
+        bundle = Path(temp) / "combined-app.js"
+        bundle.write_bytes(b"".join(part.read_bytes() for part in fragments))
+        call(["node", "--check", str(bundle)])
     for file in sorted(SITE.rglob("*.js")):
-        call(["node", "--check", str(file)])
+        if file not in fragments:
+            call(["node", "--check", str(file)])
     call(["node", "tests/social-access.test.cjs"])
     with tempfile.TemporaryFile() as archive:
         with tarfile.open(fileobj=archive, mode="w:gz") as tf:
