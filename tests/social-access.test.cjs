@@ -17,17 +17,17 @@ assert.equal(SA.postKey('https://facebook.com/story.php?story_fbid=1&id=2','face
 assert.equal(SA.profileOK('https://x.com/demo/status/123','x'),false);
 assert(SA.usable({enabled:true,post:'',profile:'https://www.facebook.com/profile.php?id=61578837823777',actions:['follow']},'facebook'));
 for(const [key,suffix] of Object.entries({facebook:'-f',x:'-x',instagram:'-i',direct:''})){
-  const expected='https://torquelabs.app/s/claude'+suffix+'/';
+  const expected='https://torquelabs.app/s/claude'+suffix;
   assert.equal(SA.share(slug,key,'https://torquelabs.app'),expected);
   assert.deepEqual(SA.shortPath(new URL(expected).pathname),{slug,source:key});
-  assert.deepEqual(SA.shortPath(new URL(expected).pathname.slice(0,-1)),{slug,source:key});
+  assert.deepEqual(SA.shortPath(new URL(expected).pathname+'/'),{slug,source:key});
 }
 assert.equal(SA.shortPath('/s/missing-f/'),null);
 for(const [name,alias] of [[slug,'claude'],['muse-ai-auto-allow-2','muse'],['clean-your-pc','pc']]){
   for(const [key,suffix] of Object.entries({facebook:'-f',x:'-x',instagram:'-i',direct:''})){
     const clean=SA.share(name,key,'https://torquelabs.app');
     const old=alias+(suffix||'-d')+'.html';
-    const local=path.join(base,new URL(clean).pathname,'index.html');
+    const local=path.join(base,new URL(clean).pathname);
     const oldlocal=path.join(base,'s',old);
     const html=fs.readFileSync(local,'utf8');
     assert.equal(html,fs.readFileSync(oldlocal,'utf8'));
@@ -39,9 +39,9 @@ for(const [name,alias] of [[slug,'claude'],['muse-ai-auto-allow-2','muse'],['cle
 assert.equal(SA.share('new-resource','direct','https://torquelabs.app'),'https://torquelabs.app/#p-new-resource');
 assert.equal(SA.compactRoute(new URL(SA.share('new-resource','facebook','https://torquelabs.app',fixture.id)).search).id,SA.resourceCode(fixture.id));
 const server=http.createServer((req,res)=>{
- const u=new URL(req.url,'http://localhost'),f=path.join(base,/^\/r\/[^/]+\/$/.test(u.pathname)||/^\/s\/[a-z0-9-]+$/.test(u.pathname)?'/index.html':u.pathname.endsWith('/')?u.pathname+'index.html':u.pathname);
+ const u=new URL(req.url,'http://localhost'),f=path.join(base,/^\/r\/[^/]+\/$/.test(u.pathname)||/^\/s\/[a-z0-9-]+\/$/.test(u.pathname)?'/index.html':u.pathname.endsWith('/')?u.pathname+'index.html':u.pathname);
  if(!f.startsWith(base)){res.writeHead(403);return res.end();}
- fs.readFile(f,(err,data)=>{if(err){res.writeHead(404);return res.end('missing')}res.setHeader('Content-Type',({'html':'text/html','js':'application/javascript','css':'text/css'}[f.split('.').pop()]||'application/octet-stream'));res.end(data);});
+ fs.readFile(f,(err,data)=>{if(err){res.writeHead(404);return res.end('missing')}const mime={'html':'text/html','js':'application/javascript','css':'text/css'}[f.split('.').pop()];if(mime)res.setHeader('Content-Type',mime);else if(path.extname(f))res.setHeader('Content-Type','application/octet-stream');res.end(data);});
 });
 (async()=>{
  await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port;
@@ -64,10 +64,10 @@ const server=http.createServer((req,res)=>{
       return route.fulfill({status:200,body:'',contentType:'text/plain'});
     });
     const share=SA.share(slug,key,origin);
-    const response=await page.request.get(share);assert.equal(response.status(),200);assert.match(response.headers()['content-type'],/^text\/html/);const metadata=await response.text();
+    const response=await page.request.get(share);assert.equal(response.status(),200);assert.equal(response.headers()['content-type'],undefined);const metadata=await response.text();
     assert(metadata.includes('property="og:title" content="'+fixture.title+'"'));
     assert(metadata.indexOf('location.replace')<metadata.indexOf('</head>'));assert(!metadata.includes('setTimeout(function(){location.replace'));
-    assert(metadata.includes('property="og:url" content="https://torquelabs.app/s/claude-'+({facebook:'f',x:'x',instagram:'i'}[key])+'/"'));
+    assert(metadata.includes('property="og:url" content="https://torquelabs.app/s/claude-'+({facebook:'f',x:'x',instagram:'i'}[key])+'"'));
     async function identity(){
       await page.locator('#gn').waitFor();
       assert.equal(await page.locator('#dlg .tl-stepper').getAttribute('aria-label'),'Step 1 of 3');assert.equal(await page.locator('#dlg [aria-current=step] .tl-step-name').innerText(),'Name');assert.equal(await page.locator('#dlg .tl-step.is-done').count(),0);
@@ -79,10 +79,10 @@ const server=http.createServer((req,res)=>{
       assert(await page.locator('#dlg').evaluate(x=>x.classList.contains('fx')));assert.equal(await page.locator('#dlg').evaluate(x=>getComputedStyle(x,'::after').display),'none');
       assert.equal(claims.length,0);
     }
-    const legacy=share.slice(0,-1)+'.html';
+    const legacy=share+'.html';
     await page.goto(legacy);await page.locator('#gn').waitFor();assert.equal(new URL(page.url()).searchParams.get('source'),key);
     // A deployment serving the SPA instead of a directory can still resolve the short path.
-    await page.goto(share.slice(0,-1));await page.locator('#gn').waitFor();assert.equal(new URL(page.url()).searchParams.get('source'),key);
+    await page.goto(share+'/');await page.locator('#gn').waitFor();assert.equal(new URL(page.url()).searchParams.get('source'),key);
     await page.goto(share);await identity();
     assert.equal(new URL(page.url()).searchParams.get('source'),key);
     assert.equal(await page.locator('[data-sa-action]').count(),SA.platforms[key].actions.length);
@@ -111,7 +111,7 @@ const server=http.createServer((req,res)=>{
     data.social_access={};await p.goto(origin+'/?source=facebook#p-'+slug);await p.locator('[data-get]').last().waitFor();assert.equal(await p.locator('#dlg .rimg').evaluate(x=>getComputedStyle(x).maskImage),'none');assert.equal(await p.locator('[data-sa-get]').count(),0);await p.locator('#dlg [data-get]').click();await p.locator('#gn').fill('QA Visitor');await p.locator('#gf button[type=submit]').click();await p.locator('#ge').fill('visitor@example.edu');await p.locator('#gs').click();
     if(delivery==='link')await p.getByRole('link',{name:/Open Claude/}).waitFor();if(delivery==='file')await p.getByRole('link',{name:/Download test.zip/}).waitFor();if(delivery==='text')await p.locator('#gc').waitFor();
     data.social_access=settings;await p.goto(origin+'/r/'+slug+'/');await p.locator('#dlg [data-get]').waitFor();assert.equal(new URL(p.url()).hash,'#p-'+slug);
-    for(const u of [origin+'/#p-'+slug,SA.share(slug,'direct',origin),origin+'/s/claude',origin+'/s/claude-d.html']){
+    for(const u of [origin+'/#p-'+slug,SA.share(slug,'direct',origin),origin+'/s/claude/',origin+'/s/claude-d.html']){
       await p.goto(u);await p.locator('#dlg [data-get]').waitFor();assert.equal(await p.locator('[data-sa-get]').count(),0);
     }
     await p.goto(origin+'/?source=x#p-'+slug);await p.locator('#gn').fill('QA Visitor');await p.locator('#gf button[type=submit]').click();await p.locator('#ge').fill('visitor@example.edu');await p.locator('#gs').click();await p.locator('[data-sa-get]').waitFor();assert(await p.locator('[data-sa-get]').isDisabled());

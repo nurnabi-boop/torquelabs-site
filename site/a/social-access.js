@@ -56,7 +56,7 @@
   }
   function share(slug,key,origin=location.origin,id) {
     const code=sourceCodes[key]||'d';
-    if(Object.prototype.hasOwnProperty.call(knownSharePages,slug))return origin+'/s/'+knownSharePages[slug]+(code==='d'?'':'-'+code)+'/';
+    if(Object.prototype.hasOwnProperty.call(knownSharePages,slug))return origin+'/s/'+knownSharePages[slug]+(code==='d'?'':'-'+code);
     const rid=resourceCode(id);
     return rid?origin+'/?'+code+'='+rid:origin+'/'+(isPlatform(key)?'?source='+key:'')+'#p-'+encodeURIComponent(slug);
   }
