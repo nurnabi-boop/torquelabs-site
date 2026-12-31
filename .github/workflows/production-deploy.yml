@@ -55,7 +55,7 @@ jobs:
               grep -Fq 'id="ai-cover"' /tmp/free-ai-page.html
               grep -Fq '/a/free-ai.css?v=3' /tmp/free-ai-page.html
               curl --fail --silent --show-error --location --max-time 15 'https://torquelabs.app/' -o /tmp/home.html
-              grep -Fq '/app.js?v=12' /tmp/home.html
+              grep -Fq '/app.js?v=13' /tmp/home.html
               grep -Fq '/site.css?v=9' /tmp/home.html
               curl --fail --silent --show-error --location --max-time 10 'https://torquelabs.app/a/s2.css?v=7' -o /tmp/card.css
               grep -Fq '.card .thumb.thumb-full' /tmp/card.css

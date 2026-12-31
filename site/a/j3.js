@@ -1,14 +1,5 @@
 
 ];
-const st=$('st'),pv=$('pv');
-st.innerHTML=HS.map((h,i)=>'<button type="button" role="tab" aria-selected="'+(i==0)+'"><span>'+h.i+'</span>'+h.k+'</button>').join('');
-pv.innerHTML=HS.map((h,i)=>'<div class="'+(i?'off':'')+'">'+TH[h.k]+'<h3>'+h.n+'</h3><p>'+h.d+'</p><div class="row"><span class="price">'+h.p+'<small>'+h.u+'</small></span><a class="btn sm" href="'+h.h+'">'+h.b+'<i>'+A+'</i></a></div></div>').join('');
-let hi=0,ht;
-const showH=i=>{hi=i;[...st.children].forEach((b,j)=>b.setAttribute('aria-selected',j==i));[...pv.children].forEach((d,j)=>d.classList.toggle('off',j!=i))};
-const runH=()=>{clearInterval(ht);ht=setInterval(()=>showH((hi+1)%HS.length),3800)};
-st.addEventListener('click',e=>{const b=e.target.closest('button');if(b){showH([...st.children].indexOf(b));runH()}});
-runH();
-
 /* ---------- spotlight tabs ---------- */
 const TS=[
  {n:'01 · Software you install',t:'Tools that do the work',p:'Browser extensions and apps that handle the repetitive parts: job applications, comments, outreach and approvals.'},

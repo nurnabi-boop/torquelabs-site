@@ -61,3 +61,5 @@ h3,summary{font-weight:700;letter-spacing:-.025em}
 .pl u{text-decoration:none;color:var(--g);font-weight:600;border-bottom:1.5px solid var(--lime)}
 .pl .dot{width:8px;height:8px;border-radius:50%;background:#3fa31a;box-shadow:0 0 0 4px #9fe87055;flex:none}
 .hero .proof.pl{display:block;text-align:center}.pl .dot{display:inline-block;vertical-align:middle;margin:-3px 10px 0 0}
+.hero .wrap>div:first-child{max-width:1120px}
+.hero .works{margin-inline:auto}
