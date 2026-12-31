@@ -34,3 +34,28 @@ jobs:
           fetch-depth: 0
       - name: Promote tested commit to production
         run: git push origin HEAD:refs/heads/production
+  verify-live:
+    needs: promote
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Confirm the public VPS release
+        env:
+          EXPECTED_SHA: ${{ github.sha }}
+        run: |
+          set -eu
+          for attempt in $(seq 1 24); do
+            actual=$(curl --fail --silent --show-error --location --max-time 8 -H 'Cache-Control: no-cache' "https://torquelabs.app/source-commit.txt?check=$EXPECTED_SHA" || true)
+            if [ "$actual" = "$EXPECTED_SHA" ]; then
+              curl --fail --silent --show-error --location --max-time 15 'https://torquelabs.app/r/free-ai-f/' -o /tmp/free-ai-page.html
+              grep -Fq 'Free AI Plans &amp; Offers' /tmp/free-ai-page.html
+              grep -Fq '/a/free-ai.js?v=1' /tmp/free-ai-page.html
+              echo "VERIFIED_PUBLIC_RELEASE $EXPECTED_SHA"
+              exit 0
+            fi
+            sleep 5
+          done
+          echo 'Public release did not match the promoted commit within the verification window.' >&2
+          exit 1
