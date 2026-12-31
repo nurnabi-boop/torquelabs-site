@@ -63,3 +63,4 @@ h3,summary{font-weight:700;letter-spacing:-.025em}
 .hero .proof.pl{display:block;text-align:center}.pl .dot{display:inline-block;vertical-align:middle;margin:-3px 10px 0 0}
 .hero .wrap>div:first-child{max-width:1120px}
 .hero .works{margin-inline:auto}
+@media(min-width:801px){.fg{grid-template-columns:minmax(0,1.6fr) repeat(4,minmax(0,1fr))}}
