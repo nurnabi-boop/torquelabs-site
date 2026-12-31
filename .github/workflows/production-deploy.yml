@@ -51,7 +51,13 @@ jobs:
             if [ "$actual" = "$EXPECTED_SHA" ]; then
               curl --fail --silent --show-error --location --max-time 15 'https://torquelabs.app/r/free-ai-f/' -o /tmp/free-ai-page.html
               grep -Fq 'Free AI Plans &amp; Offers' /tmp/free-ai-page.html
-              grep -Fq '/a/free-ai.js?v=2' /tmp/free-ai-page.html
+              grep -Fq '/a/free-ai.js?v=3' /tmp/free-ai-page.html
+              grep -Fq '/a/ai-offer-catalog.js?v=2' /tmp/free-ai-page.html
+              for logo in gemini chatgpt codex notion azure claude github-copilot perplexity canva mistral deepseek elevenlabs openrouter cloudflare-workers; do
+                curl --fail --silent --show-error --location --max-time 10 "https://torquelabs.app/a/ai-logos/$logo.svg" -o "/tmp/ai-logo-$logo.svg"
+                grep -Fq '<svg' "/tmp/ai-logo-$logo.svg"
+              done
+              echo 'VERIFIED_ALL_PRODUCT_LOGOS 14'
               echo "VERIFIED_PUBLIC_RELEASE $EXPECTED_SHA"
               exit 0
             fi

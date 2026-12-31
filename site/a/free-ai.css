@@ -34,6 +34,10 @@
 .ai-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
 .ai-offer{background:white;border:1px solid var(--line);border-radius:16px;padding:19px;display:flex;flex-direction:column;min-width:0;gap:12px}
 .ai-offer.special{border-color:#8dc56b}.ai-offer-head{display:flex;gap:11px;align-items:center}.ai-offer-mark{width:42px;height:42px;flex:none;border-radius:10px;display:grid;place-items:center;background:#e9f6de;color:#163300;font-size:17px;font-weight:600;letter-spacing:-.08em}
+/* Preserve a uniform optical area while allowing each brand's original colors. */
+.ai-offer-mark.has-logo{width:46px;height:46px;background:#fff;border:1px solid #e3e9df;box-sizing:border-box;overflow:hidden;letter-spacing:0}
+.ai-offer-mark img{display:block;width:32px;height:32px;object-fit:contain}
+.ai-offer-mark img[hidden],.ai-logo-initials[hidden]{display:none}
 .ai-offer-name{min-width:0;flex:1}.ai-offer-name h2{font:600 18px/1.2 "Instrument Sans",Outfit,sans-serif;letter-spacing:-.035em;margin:0;overflow-wrap:anywhere}.ai-offer-name small{color:var(--muted);font-size:12px}
 .ai-offer-meta{display:flex;gap:6px;flex-wrap:wrap}.ai-offer-meta span{border:1px solid #dbe7d4;background:#f4f8f1;color:#465b3c;border-radius:20px;padding:3px 8px;font-size:11px;line-height:1.45}.ai-offer-meta span:first-child{background:#e7f6dd;border-color:#d0e9bf;color:#163300}
 .ai-offer p{color:#4e5c47;font-size:14px;line-height:1.5;margin:0}.ai-offer details{border-top:1px solid var(--line);padding-top:10px;font-size:13px;line-height:1.5}.ai-offer summary{cursor:pointer;font-weight:500;color:var(--g)}.ai-offer dl{margin:10px 0 0}.ai-offer dt{font-weight:600;color:var(--ink);margin:8px 0 2px}.ai-offer dd{margin:0;color:var(--muted);overflow-wrap:anywhere}

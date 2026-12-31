@@ -56,11 +56,22 @@
    $('ai-search').oninput=render;$('ai-type').onchange=render;$('ai-clear').onclick=()=>{$('ai-search').value='';$('ai-type').value='';$('ai-categories').querySelector('button').click()};
    render();if(focus){$('ai-heading').focus({preventScroll:true});window.scrollTo({top:0,behavior:'instant'})}
  }
+ function offerMark(o){
+   const initials=esc(o.provider.split(/\s+/).map(x=>x[0]).slice(0,2).join('').toUpperCase());
+   const logo=C.logoFor(o);
+   return '<span class="ai-offer-mark'+(logo?' has-logo':'')+'" aria-hidden="true">'+
+     (logo?'<img src="/a/ai-logos/'+logo+'.svg" alt="" width="32" height="32" decoding="async"><span class="ai-logo-initials" hidden>'+initials+'</span>':initials)+'</span>';
+ }
  function render(){
    const query=$('ai-search').value.trim().toLowerCase(),type=$('ai-type').value;
    const filtered=offers.filter(o=>(!category||o.category===category)&&(!type||type===o.type)&&(!query||[o.name,o.provider,o.category,o.type,o.duration,o.description,o.eligibility].join(' ').toLowerCase().includes(query)));
    $('ai-result-count').textContent=filtered.length+' of '+offers.length+' offers';
-   $('ai-grid').innerHTML=filtered.map(o=>'<article class="ai-offer '+(o.type==='Special offer'?'special':'')+'"><div class="ai-offer-head"><span class="ai-offer-mark" aria-hidden="true">'+esc(o.provider.split(/\s+/).map(x=>x[0]).slice(0,2).join('').toUpperCase())+'</span><div class="ai-offer-name"><h2>'+esc(o.name)+'</h2><small>'+esc(o.provider)+'</small></div></div><div class="ai-offer-meta"><span>'+esc(label(o.type))+'</span><span>'+esc(o.duration)+'</span><span>'+esc(o.category)+'</span></div><p>'+esc(o.description)+'</p><details><summary>Eligibility &amp; renewal</summary><dl><dt>Who qualifies</dt><dd>'+esc(o.eligibility)+'</dd><dt>After the offer</dt><dd>'+esc(o.renewal)+'</dd></dl></details><a class="ai-apply" target="_blank" rel="noopener noreferrer" href="'+esc(o.url)+'">'+(o.type==='Free tier'?'View free plan':'Check eligibility')+' <span aria-hidden="true">↗</span></a></article>').join('');
+   $('ai-grid').innerHTML=filtered.map(o=>'<article class="ai-offer '+(o.type==='Special offer'?'special':'')+'"><div class="ai-offer-head">'+offerMark(o)+'<div class="ai-offer-name"><h2>'+esc(o.name)+'</h2><small>'+esc(o.provider)+'</small></div></div><div class="ai-offer-meta"><span>'+esc(label(o.type))+'</span><span>'+esc(o.duration)+'</span><span>'+esc(o.category)+'</span></div><p>'+esc(o.description)+'</p><details><summary>Eligibility &amp; renewal</summary><dl><dt>Who qualifies</dt><dd>'+esc(o.eligibility)+'</dd><dt>After the offer</dt><dd>'+esc(o.renewal)+'</dd></dl></details><a class="ai-apply" target="_blank" rel="noopener noreferrer" href="'+esc(o.url)+'">'+(o.type==='Free tier'?'View free plan':'Check eligibility')+' <span aria-hidden="true">↗</span></a></article>').join('');
+   $('ai-grid').querySelectorAll('.ai-offer-mark img').forEach(img=>{
+     const useInitials=()=>{img.hidden=true;img.nextElementSibling.hidden=false;img.parentElement.classList.remove('has-logo');};
+     img.addEventListener('error',useInitials,{once:true});
+     if(img.complete&&!img.naturalWidth)useInitials();
+   });
    $('ai-empty').hidden=filtered.length!==0;
  }
  function unavailable(){form.innerHTML='<h2>Resource unavailable</h2><p class="lead">We could not load the AI offers. Please try again in a moment.</p><button class="btn" id="ai-retry">Try again<i aria-hidden="true">↻</i></button>';$('ai-retry').onclick=()=>location.reload();}

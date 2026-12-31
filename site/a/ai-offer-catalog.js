@@ -23,8 +23,22 @@
       return clean;
     });
   }
+  // Local, allowlisted brand artwork; choose the product before the provider.
+  function logoFor(offer){
+    const name=String(offer?.name||'').toLowerCase();
+    const provider=String(offer?.provider||'').trim().toLowerCase();
+    if(/\bcodex\b/.test(name))return 'codex';
+    if(/\bgithub copilot\b/.test(name))return 'github-copilot';
+    if(/\bclaude\b/.test(name))return 'claude';
+    if(/\bchatgpt\b/.test(name))return 'chatgpt';
+    if(/\bazure\b/.test(name))return 'azure';
+    if(/\b(?:gemini|google ai pro)\b/.test(name))return 'gemini';
+    if(/\bcloudflare workers\b/.test(name))return 'cloudflare-workers';
+    const known={ 'google gemini':'gemini','openai':'chatgpt','anthropic':'claude','notion':'notion','perplexity':'perplexity','canva':'canva','mistral ai':'mistral','deepseek':'deepseek','elevenlabs':'elevenlabs','openrouter':'openrouter' };
+    return Object.prototype.hasOwnProperty.call(known,provider)?known[provider]:'';
+  }
   const stringify=offers=>JSON.stringify({version:1,offers});
-  const api={types,fields,esc,safeURL,parse,stringify};
+  const api={types,fields,esc,safeURL,parse,stringify,logoFor};
   root.TLAIOffers=api;
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof window==='undefined'?globalThis:window);
