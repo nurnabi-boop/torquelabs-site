@@ -51,7 +51,7 @@ jobs:
             if [ "$actual" = "$EXPECTED_SHA" ]; then
               curl --fail --silent --show-error --location --max-time 15 'https://torquelabs.app/r/free-ai-f/' -o /tmp/free-ai-page.html
               grep -Fq 'Free AI Plans &amp; Offers' /tmp/free-ai-page.html
-              grep -Fq '/a/free-ai.js?v=1' /tmp/free-ai-page.html
+              grep -Fq '/a/free-ai.js?v=2' /tmp/free-ai-page.html
               echo "VERIFIED_PUBLIC_RELEASE $EXPECTED_SHA"
               exit 0
             fi

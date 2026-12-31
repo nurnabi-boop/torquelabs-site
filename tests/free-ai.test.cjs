@@ -4,8 +4,8 @@ const raw=C.stringify(Array.from({length:12},(_,i)=>({name:i===11?'Sample Cloud 
 assert.equal(catalog.length,12);
 assert.throws(()=>C.parse(C.stringify([{...catalog[0],url:'javascript:alert(1)'}])));
 assert.throws(()=>C.parse('{"version":1,"offers":[]}'));
-const profile='https://www.facebook.com/profile.php?id=61578837823777',id='e7841ab4-758e-4b2a-a17f-2a2bcbec922b';
-const resource={id,slug:'free-ai',title:'Free AI Plans & Offers',delivery:'text',price_type:'free',button_label:'Unlock AI offers',social_access:{facebook:{enabled:true,profile,actions:['follow']}}};
+const profile='https://www.facebook.com/profile.php?id=61578837823777',profiles={facebook:profile,x:'https://x.com/test_torque',instagram:'https://www.instagram.com/test.torque/'},id='e7841ab4-758e-4b2a-a17f-2a2bcbec922b';
+const resource={id,slug:'free-ai',title:'Free AI Plans & Offers',delivery:'text',price_type:'free',button_label:'Unlock AI offers',social_access:Object.fromEntries(Object.entries(profiles).map(([k,url])=>[k,{enabled:true,profile:url,actions:['follow']}]))};
 const cors={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'*','Access-Control-Allow-Methods':'GET, POST, OPTIONS'};
 const site=path.resolve(__dirname,'../site');
 const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://localhost');const f=path.join(site,u.pathname.endsWith('/')?u.pathname+'index.html':u.pathname);if(!f.startsWith(site)){res.writeHead(403);return res.end();}fs.readFile(f,(err,data)=>{if(err){res.writeHead(404);return res.end();}res.setHeader('content-type',({'html':'text/html','js':'application/javascript','css':'text/css','jpg':'image/jpeg'})[f.split('.').pop()]||'text/plain');res.end(data);});});
@@ -13,30 +13,40 @@ const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://local
  await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port;
  const browser=await chromium.launch({...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{}),headless:true,args:['--no-sandbox']});
  try{
- for(const [width,source] of [[1280,'facebook'],[375,'direct'],[390,'x'],[390,'instagram']]){
+ for(const [width,source,configured] of [[1280,'facebook',true],[375,'direct',false],[390,'x',true],[390,'instagram',true],[375,'x',false]]){
+   const follow=configured&&source!=='direct';
    const context=await browser.newContext({viewport:{width,height:850}}),page=await context.newPage();let claims=[],events=[],errors=[],failClaim=true;page.on('pageerror',e=>errors.push(e.message));
    await context.route('**/*',async r=>{const u=new URL(r.request().url());if(u.origin===origin)return r.continue();if(u.hostname.endsWith('supabase.co')){
      if(r.request().method()==='OPTIONS')return r.fulfill({status:204,headers:cors});
-     if(u.pathname.endsWith('/resources'))return r.fulfill({headers:cors,json:[resource]});
+     if(u.pathname.endsWith('/resources'))return r.fulfill({headers:cors,json:[configured?resource:{...resource,social_access:{facebook:resource.social_access.facebook}}]});
      if(u.pathname.endsWith('/record_resource_social_event')){events.push(r.request().postDataJSON());return r.fulfill({headers:cors,json:null})}
      if(u.pathname.endsWith('/claim_resource_with_source')){claims.push(r.request().postDataJSON());if(failClaim){failClaim=false;return r.fulfill({status:503,headers:cors,json:{message:'failure'}})}return r.fulfill({headers:cors,json:{delivery:'text',body:raw}})}
-   }if(u.hostname.includes('facebook.com'))return r.fulfill({status:200,body:'Test profile (mock)'});
+   }if(['www.facebook.com','x.com','www.instagram.com'].includes(u.hostname))return r.fulfill({status:200,body:'Test profile (mock)'});
     return r.fulfill({status:200,body:''});});
    const link=SA.share('free-ai',source,origin,id);assert.equal(SA.documentRoute(link).id,'free-ai');assert.equal(SA.documentRoute(link).source,source);
-   await page.goto(link);await page.locator('#ai-email').waitFor();assert.deepEqual(await page.locator('.tl-step-name').allTextContents(),['Email','Name','Follow']);assert.equal(await page.locator('.ai-offer').count(),0);
-   await page.locator('#ai-email').fill('broken');await page.getByRole('button',{name:'Continue'}).click();assert.equal(await page.locator('#ai-name').count(),0);
-   await page.locator('#ai-email').fill('qa@example.net');await page.getByRole('button',{name:'Continue'}).click();
+   await page.goto(link);await page.locator('#ai-name').waitFor();assert.deepEqual(await page.locator('.tl-step-name').allTextContents(),follow?['Name','Email','Follow']:['Name','Email']);assert.equal(await page.locator('.ai-offer').count(),0);
+   assert.equal(await page.locator('meta[property="og:image"]').getAttribute('content'),'https://torquelabs.app/a/free-ai-cover.jpg?v=2');
    await page.locator('#ai-name').fill('A');await page.getByRole('button',{name:'Continue'}).click();await page.getByText('Enter your name.',{exact:true}).waitFor();
-   await page.locator('#ai-name').fill('QA Tester');await page.getByRole('button',{name:'Continue'}).click();await page.locator('[data-sa-get]').waitFor();assert(await page.locator('[data-sa-get]').isDisabled());assert.equal(claims.length,0);
-   assert.equal(await page.locator('[data-sa-action="follow"]').getAttribute('href'),profile);
-   const popup=context.waitForEvent('page');await page.locator('a[data-sa-action="follow"]').click();const external=await popup;await external.close();await page.bringToFront();await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
-   if(await page.locator('[data-sa-return]').isVisible())await page.locator('[data-sa-return]').click();await page.locator('[data-sa-get]:not([disabled])').waitFor();
-   // Reload after follow; the gate should resume with valid inputs and button.
-   await page.reload();await page.locator('[data-sa-get]:not([disabled])').waitFor();
-   await page.locator('[data-sa-get]').click();await page.getByText('That did not go through. Please try again in a moment.',{exact:true}).waitFor();assert.equal(await page.locator('.ai-offer').count(),0);
-   await page.locator('[data-sa-get]').click();await page.locator('#ai-directory:not([hidden])').waitFor();assert.equal(await page.locator('.ai-offer').count(),12);
-   assert.equal(claims.at(-1).p_resource,id);assert.equal(claims.at(-1).p_name,'QA Tester');assert.equal(claims.at(-1).p_email,'qa@example.net');assert.equal(claims.at(-1).p_source,'facebook');assert(events.some(e=>e.p_event==='follow_click'));
-   const storage=await page.evaluate(()=>sessionStorage.getItem('tl-free-ai-v1'));assert(!storage.includes('qa@example.net'));await page.reload();await page.locator('#ai-directory:not([hidden])').waitFor();assert.equal(claims.length,2);
+   await page.locator('#ai-name').fill('QA Tester');await page.getByRole('button',{name:'Continue'}).click();await page.locator('#ai-email').waitFor();
+   await page.reload();await page.locator('#ai-email').waitFor();
+   const submit=page.locator('#ai-step-form button[type=submit]');
+   await page.locator('#ai-email').fill('broken');await submit.click();assert.equal(await page.locator('#ai-email').count(),1);
+   await page.locator('#ai-email').fill('qa@example.net');await submit.click();
+   if(follow){
+     await page.locator('[data-sa-get]').waitFor();assert(await page.locator('[data-sa-get]').isDisabled());assert.equal(claims.length,0);
+     assert.equal(await page.locator('[data-sa-action="follow"]').getAttribute('href'),profiles[source]);
+     const popup=context.waitForEvent('page');await page.locator('a[data-sa-action="follow"]').click();const external=await popup;await external.close();await page.bringToFront();await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
+     if(await page.locator('[data-sa-return]').isVisible())await page.locator('[data-sa-return]').click();await page.locator('[data-sa-get]:not([disabled])').waitFor();
+     await page.reload();await page.locator('[data-sa-get]:not([disabled])').waitFor();
+     await page.locator('[data-sa-get]').click();await page.getByText('That did not go through. Please try again in a moment.',{exact:true}).waitFor();assert.equal(await page.locator('.ai-offer').count(),0);
+     await page.locator('[data-sa-get]').click();
+   }else{
+     await page.getByText('That did not go through. Please try again in a moment.',{exact:true}).waitFor();assert.equal(await page.locator('[data-sa-get]').count(),0);
+     await submit.click();
+   }
+   await page.locator('#ai-directory:not([hidden])').waitFor();assert.equal(await page.locator('.ai-offer').count(),12);
+   assert.equal(claims.at(-1).p_resource,id);assert.equal(claims.at(-1).p_name,'QA Tester');assert.equal(claims.at(-1).p_email,'qa@example.net');assert.equal(claims.at(-1).p_source,source);assert.equal(events.some(e=>e.p_event==='follow_click'),follow);
+   const storage=await page.evaluate(()=>sessionStorage.getItem('tl-free-ai-v2'));assert(!storage.includes('qa@example.net'));await page.reload();await page.locator('#ai-directory:not([hidden])').waitFor();assert.equal(claims.length,2);
    await page.locator('#ai-search').fill('Sample Cloud AI');assert.equal(await page.locator('.ai-offer').count(),1);assert.equal(await page.locator('.ai-apply').getAttribute('href'),catalog.at(-1).url);
    await page.locator('.ai-offer summary').click();assert(await page.getByText('Who qualifies',{exact:true}).isVisible());
    await page.locator('#ai-search').fill('zzz-nothing');assert(await page.locator('#ai-empty').isVisible());await page.locator('#ai-clear').click();assert.equal(await page.locator('.ai-offer').count(),12);
@@ -44,7 +54,7 @@ const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://local
    await page.getByRole('button',{name:'Design',exact:true}).click();assert.equal(await page.locator('.ai-offer').count(),1);
    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth));assert.deepEqual(errors,[]);
    if(process.env.AI_SCREENSHOT&&source==='facebook'){await page.locator('#ai-categories button').first().click();await page.screenshot({path:process.env.AI_SCREENSHOT,fullPage:true})}
-   await context.close();console.log('PASS free AI directory',width,source,'gate, retry, reload, claim, search, filters and official link');
+   await context.close();console.log('PASS free AI directory',width,source,configured?'configured':'no follow','gate, retry, reload, claim, search, filters and official link');
  }
  }finally{await browser.close();server.close();}
 })().catch(e=>{console.error(e);server.close();process.exitCode=1});

@@ -29,6 +29,7 @@ def check():
         if file not in fragments:
             call(["node", "--check", str(file)])
     call(["node", "tests/social-access.test.cjs"])
+    call(["node", "tests/free-ai.test.cjs"])
 
 def main():
     if len(sys.argv) != 2 or sys.argv[1] not in {"status", "check", "deploy", "rollback"}:

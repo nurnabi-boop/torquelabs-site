@@ -595,7 +595,7 @@ body.drawer-on{overflow:hidden}
     overlay.onclick=function(e){if(e.target===overlay)closePreview();};
     document.addEventListener("keydown",key,true);
     var previewImage=$("dropImg").hidden?"":$("dropImg").src;
-    dispose=SA.mountPreview(mount,{id:"preview",title:$("fTitle").value||"Resource title",description:$("fSum").value,image:previewImage},k,c,{preview:true,emailFirst:editing&&editing.slug==="free-ai",onClose:closePreview,onGet:function(){closePreview();msg.textContent="Preview complete. The resource would now be unlocked."; }});
+    dispose=SA.mountPreview(mount,{id:"preview",title:$("fTitle").value||"Resource title",description:$("fSum").value,image:previewImage},k,c,{preview:true,onClose:closePreview,onGet:function(){closePreview();msg.textContent="Preview complete. The resource would now be unlocked."; }});
   }
   $("sa-direct-copy").onclick=async function(){
     if(!editing||!editing.slug)return;
