@@ -38,7 +38,7 @@ const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://local
    assert.equal(claims.at(-1).p_resource,id);assert.equal(claims.at(-1).p_name,'QA Tester');assert.equal(claims.at(-1).p_email,'qa@example.net');assert.equal(claims.at(-1).p_source,'facebook');assert(events.some(e=>e.p_event==='follow_click'));
    const storage=await page.evaluate(()=>sessionStorage.getItem('tl-free-ai-v1'));assert(!storage.includes('qa@example.net'));await page.reload();await page.locator('#ai-directory:not([hidden])').waitFor();assert.equal(claims.length,2);
    await page.locator('#ai-search').fill('Sample Cloud AI');assert.equal(await page.locator('.ai-offer').count(),1);assert.equal(await page.locator('.ai-apply').getAttribute('href'),catalog.at(-1).url);
-   await page.locator('.ai-offer summary').click();assert(await page.getByText('Who qualifies').isVisible());
+   await page.locator('.ai-offer summary').click();assert(await page.getByText('Who qualifies',{exact:true}).isVisible());
    await page.locator('#ai-search').fill('zzz-nothing');assert(await page.locator('#ai-empty').isVisible());await page.locator('#ai-clear').click();assert.equal(await page.locator('.ai-offer').count(),12);
    await page.locator('#ai-type').selectOption('Education');assert.equal(await page.locator('.ai-offer').count(),1);await page.locator('#ai-type').selectOption('');
    await page.getByRole('button',{name:'Design',exact:true}).click();assert.equal(await page.locator('.ai-offer').count(),1);
