@@ -273,7 +273,8 @@ body.drawer-on{overflow:hidden}
 #v-verifier .period,#v-verifier .accountRow{display:flex;justify-content:space-between;align-items:center;gap:12px}
 #v-verifier .period{color:var(--mute);font-size:13px;margin-top:10px}
 #v-verifier .accountRow{border-top:1px solid var(--line);padding:14px 0;flex-wrap:wrap}
- #v-verifier .day i{min-height:2px}#v-verifier .day{min-width:0} #ev_activity{gap:3px} #v-verifier h2.evTitle{margin:24px 0 12px}</style></head>
+ #v-verifier .day i{min-height:2px}#v-verifier .day{min-width:0} #ev_activity{gap:3px} #v-verifier h2.evTitle{margin:24px 0 12px}</style><style>.ai-admin-card{border:1px solid var(--line,#dfe6d9);padding:12px;margin:8px 0;border-radius:10px}.ai-admin-card summary{cursor:pointer;font-weight:600}.ai-admin-field{display:block;margin:10px 0;font-size:13px}.ai-admin-field input,.ai-admin-field textarea,.ai-admin-field select{width:100%;display:block;margin-top:4px}.ai-admin-card .btn{margin:5px 0}</style>
+</head>
 <body>
 
 <!-- Sign in -->
@@ -470,7 +471,7 @@ body.drawer-on{overflow:hidden}
             <input id="fFile" type="file" hidden>
             <div class="hint">PDF, ZIP, Excel or anything else, up to 50 MB. Downloads after the person gives their name and email.</div>
           </div>
-          <div class="field" id="boxText" hidden><label for="fBody">Text</label><textarea id="fBody" maxlength="20000" placeholder="The full prompt or text. Put the parts people change in [BRACKETS]."></textarea></div>
+          <div class="field" id="boxText" hidden><label for="fBody">Text</label><textarea id="fBody" maxlength="20000" placeholder="The full prompt or text. Put the parts people change in [BRACKETS]."></textarea><div id="aiOfferEditor" hidden></div></div>
           <p class="hint" id="boxNone" hidden style="margin:-6px 0 16px">People can leave their name and email to hear when it's ready.</p>
 
           <fieldset>
@@ -515,7 +516,8 @@ body.drawer-on{overflow:hidden}
 </aside>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="/a/tl-config.js"></script>
-<script src="/a/social-access.js?v=9"></script>
+<script src="/a/social-access.js?v=10"></script>
+<script src="/a/ai-offer-catalog.js?v=1"></script><script src="/a/ai-offer-admin.js?v=1"></script>
 <script>
 (function () {
   var C = window.TL_CONFIG;
@@ -593,7 +595,7 @@ body.drawer-on{overflow:hidden}
     overlay.onclick=function(e){if(e.target===overlay)closePreview();};
     document.addEventListener("keydown",key,true);
     var previewImage=$("dropImg").hidden?"":$("dropImg").src;
-    dispose=SA.mountPreview(mount,{id:"preview",title:$("fTitle").value||"Resource title",description:$("fSum").value,image:previewImage},k,c,{preview:true,onClose:closePreview,onGet:function(){closePreview();msg.textContent="Preview complete. The resource would now be unlocked."; }});
+    dispose=SA.mountPreview(mount,{id:"preview",title:$("fTitle").value||"Resource title",description:$("fSum").value,image:previewImage},k,c,{preview:true,emailFirst:editing&&editing.slug==="free-ai",onClose:closePreview,onGet:function(){closePreview();msg.textContent="Preview complete. The resource would now be unlocked."; }});
   }
   $("sa-direct-copy").onclick=async function(){
     if(!editing||!editing.slug)return;
@@ -986,6 +988,7 @@ let count=(key,items=d.rows)=>items.reduce((n,r)=>n+(key==='all'||key===r.verdic
     $("rForm").reset(); $("fSort").value = 0; $("fPub").checked = true; setRadio("del", "link"); setRadio("price", "free");
     $("fileName").textContent = "No file yet"; setPreview(null); syncBoxes(); syncGuide();
     setSocial(null);
+    TLAIOfferEditor(false);
     $("formTitle").textContent = "Add a resource";
   }
   function startEdit(p) {
@@ -998,6 +1001,7 @@ let count=(key,items=d.rows)=>items.reduce((n,r)=>n+(key==='all'||key===r.verdic
     $("fLink").value = c.link_url || ""; $("fBody").value = c.body || ""; $("fileName").textContent = c.file_name || "No file yet";
     $("fPub").checked = p.published; setPreview(p.image_url); syncBoxes(); syncGuide();
     setSocial(p);
+    TLAIOfferEditor(p.slug==="free-ai");
     $("formTitle").textContent = "Edit " + p.title; note("formMsg"); openDrawer();
   }
   $("cancel").onclick = function () { closeDrawer(); };
@@ -1020,6 +1024,10 @@ let count=(key,items=d.rows)=>items.reduce((n,r)=>n+(key==='all'||key===r.verdic
     if (pt === "paid" && (price == null || isNaN(price) || price < 0)) return note("formMsg", "Add the price.");
     var socialData=readSocial(),socialError=validateSocial(socialData,pt,d);
     if(socialError)return note("formMsg",socialError);
+    if(editing && editing.slug==="free-ai"){
+      if(d!=="text"||pt==="paid"||!SA.usable(socialData.facebook,"facebook"))return note("formMsg","The Free AI directory needs free text delivery and the Facebook follow flow enabled.");
+      try{body=TLAIOffers.stringify(TLAIOffers.parse(body));}catch(err){return note("formMsg",err.message);}
+    }
     $("save").disabled = true; $("save").textContent = "Saving...";
     var uploaded = [];
     try {

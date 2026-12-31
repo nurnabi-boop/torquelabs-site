@@ -137,4 +137,4 @@ const server=http.createServer((req,res)=>{
 
 
  }finally{await browser.close();server.close()}
-})().catch(e=>{console.error(e);server.close();process.exitCode=1});
+})().then(()=>require('node:child_process').execFileSync(process.execPath,[path.join(__dirname,'free-ai.test.cjs')],{stdio:'inherit'})).catch(e=>{console.error(e);server.close();process.exitCode=1});

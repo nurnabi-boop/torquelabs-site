@@ -58,6 +58,7 @@
   const aliasSlug = alias => Object.keys(knownSharePages).find(slug=>knownSharePages[slug]===alias);
   function share(slug,key,origin=location.origin,id) {
     const code=sourceCodes[key]||'d';
+    if(slug==='free-ai')return origin+'/r/free-ai'+(code==='d'?'':'-'+code)+'/';
     const alias=Object.prototype.hasOwnProperty.call(knownSharePages,slug)?knownSharePages[slug]:null;
     if(alias)return origin+'/r/'+alias+(code==='d'?'':'-'+code)+'/';
     // All future resources use the same independent resource document.
@@ -67,6 +68,8 @@
   }
   function documentRoute(href) {
     const u=new URL(href), path=u.pathname, q=u.searchParams;
+    const ai=path.match(/^\/r\/free-ai(?:-([fxi]))?(?:\/index\.html)?\/?$/);
+    if(ai)return {id:'free-ai',source:ai[1]?Object.keys(sourceCodes).find(k=>sourceCodes[k]===ai[1]):'direct'};
     const explicit=q.get('resource');
     const source=isPlatform(q.get('source'))?q.get('source'):'direct';
     if(explicit)return {id:explicit,source};
@@ -214,8 +217,8 @@
     window.addEventListener('focus',onReturn);document.addEventListener('visibilitychange',onVisibility);window.addEventListener('storage',onStorage);container.addEventListener('keydown',onKey);
     render();return dispose;
   }
-  function stepper(step,total=3){
-    const names=total===2?['Name','Email']:['Name','Email','Follow'];
+  function stepper(step,total=3,emailFirst=false){
+    const names=emailFirst?['Email','Name','Follow']:total===2?['Name','Email']:['Name','Email','Follow'];
     return '<ol class="tl-stepper" aria-label="Step '+step+' of '+total+'">'+names.map((name,i)=>{
       const n=i+1,done=n<step,current=n===step;
       return '<li class="tl-step '+(done?'is-done':current?'is-current':'is-next')+'" '+(current?'aria-current="step"':'')+'><span class="tl-step-dot" aria-hidden="true">'+(done?'✓':n)+'</span><span class="tl-step-name">'+name+'</span></li>';
@@ -227,14 +230,19 @@
     function shell(step,body){
       if(disposed)return;
       let img='';try{const u=new URL(resource.image);if(['http:','https:','blob:'].includes(u.protocol))img=u.href;}catch{}
-      container.innerHTML='<section class="sa-preview-frame '+(img?'has-image':'')+'"><div class="sa-preview-art" aria-hidden="true"></div><div class="sa-preview-body"><div class="sa-preview-top">'+stepper(step,3)+'<button class="sa-preview-x" aria-label="Close preview" type="button">×</button></div><h3>'+esc(resource.title)+'</h3>'+body+'</div></section>';
+      container.innerHTML='<section class="sa-preview-frame '+(img?'has-image':'')+'"><div class="sa-preview-art" aria-hidden="true"></div><div class="sa-preview-body"><div class="sa-preview-top">'+stepper(step,3,options.emailFirst)+'<button class="sa-preview-x" aria-label="Close preview" type="button">×</button></div><h3>'+esc(resource.title)+'</h3>'+body+'</div></section>';
       if(img)container.querySelector('.sa-preview-art').style.backgroundImage='url('+JSON.stringify(img)+')';
       container.querySelector('.sa-preview-x').onclick=()=>{dispose();options.onClose?.();};
     }
     function step1(){shell(1,'<p>Add your name and email, then follow my profile to unlock.</p><form><label>Your name<input data-sa-preview-name required autocomplete="off" value="'+esc(name)+'"></label><p class="sa-error" role="alert"></p><button class="sa-primary" type="submit">Next →</button></form>');const f=container.querySelector('form');f.onsubmit=e=>{e.preventDefault();name=f.querySelector('input').value.trim();if(name.length<2){f.querySelector('.sa-error').textContent='Please add your name.';return;}step2();};}
     function step2(){shell(2,'<p>Thanks, '+esc(name)+'. Now add your email.</p><form><label>Your email<input data-sa-preview-email type="email" required autocomplete="off" value="'+esc(email)+'"></label><p class="sa-error" role="alert"></p><div class="sa-inline-buttons"><button class="sa-primary" type="submit">Next →</button><button class="sa-secondary" data-preview-back type="button">Back</button></div></form>');const f=container.querySelector('form');f.querySelector('[data-preview-back]').onclick=step1;f.onsubmit=e=>{e.preventDefault();email=f.querySelector('input').value.trim();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){f.querySelector('.sa-error').textContent='Enter a valid email.';return;}step3();};}
     function step3(){shell(3,'<div data-preview-gate></div>');disposeSocial=mount(container.querySelector('[data-preview-gate]'),resource,key,c,{preview:true,inline:true,demoTarget:options.demoTarget,onBack:()=>{disposeSocial?.();step2();},onGet:()=>{dispose();options.onGet?.();}});}
-    step1();return dispose;
+    if(options.emailFirst){
+      function first(){shell(1,'<p>Enter your email to start.</p><form><label>Your email<input type="email" required autocomplete="off" value="'+esc(email)+'"></label><p class="sa-error" role="alert"></p><button class="sa-primary" type="submit">Next →</button></form>');const f=container.querySelector('form');f.onsubmit=e=>{e.preventDefault();email=f.querySelector('input').value.trim();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){f.querySelector('.sa-error').textContent='Enter a valid email.';return;}second();};}
+      function second(){shell(2,'<p>Enter your name to continue.</p><form><label>Your name<input required autocomplete="off" value="'+esc(name)+'"></label><p class="sa-error" role="alert"></p><div class="sa-inline-buttons"><button class="sa-primary" type="submit">Next →</button><button class="sa-secondary" data-preview-back type="button">Back</button></div></form>');const f=container.querySelector('form');f.querySelector('[data-preview-back]').onclick=first;f.onsubmit=e=>{e.preventDefault();name=f.querySelector('input').value.trim();if(name.length<2){f.querySelector('.sa-error').textContent='Please add your name.';return;}third();};}
+      function third(){shell(3,'<div data-preview-gate></div>');disposeSocial=mount(container.querySelector('[data-preview-gate]'),resource,key,c,{preview:true,inline:true,demoTarget:options.demoTarget,onBack:()=>{disposeSocial?.();second();},onGet:()=>{dispose();options.onGet?.();}});}
+      first();
+    }else step1();return dispose;
   }
   const api={platforms,isPlatform,postKey,profileOK,config,usable,share,resourceCode,compactRoute,documentRoute,documentUrl,shortPath,cleanPathShare,legacyPreviewShare,label,mount,mountPreview,stepper};
   root.TLSocial=api;
