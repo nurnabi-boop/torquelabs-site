@@ -14,3 +14,4 @@ nav .wrap>div a{transition:background .3s,color .3s}
 details p{animation:fadeup .45s var(--ease) both}
 .rv{transform:translateY(22px) scale(.985)}.rv.in{transform:none}
 @media(prefers-reduced-motion:reduce){.hero .panel{animation:none}#pg{display:none}.rv{transform:none}}
+.mb{display:none;width:44px;height:44px;border-radius:11px;border:1px solid var(--line);background:var(--soft);color:var(--g);place-items:center;cursor:pointer;flex:none}.mnav{display:grid;gap:2px;padding:8px 16px 16px;border-top:1px solid var(--line);background:#fff}.mnav[hidden]{display:none}.mnav a{padding:12px 14px;border-radius:10px;font-size:17px;color:#2b3328}.mnav a:hover{background:var(--soft)}@media(max-width:1060px){.mb{display:grid}}@media(min-width:1061px){.mnav{display:none!important}}@media(max-width:520px){.right .btn{display:none}}
