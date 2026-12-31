@@ -3,12 +3,12 @@
 /* ---------- grid ---------- */
 const chips=p=>'<div class="meta"><span class="chip on">'+esc(p.c)+'</span>'+p.m.map(m=>'<span class="chip'+(m=='Working name'?' sample':'')+'">'+esc(m)+'</span>').join('')+(p.s?'<span class="chip sample">Sample</span>':'')+'</div>';
 const card=p=>'<article class="card lift">'+TH[p.c]+chips(p)+'<h3>'+esc(p.n)+'</h3><p>'+esc(p.d)+'</p><div class="foot"><span class="how">'+esc(p.g)+'</span><a class="btn sm" href="'+esc(p.h)+'">'+esc(p.b)+'<i>'+A+'</i></a></div></article>';
-const pcard=p=>'<article class="card lift"><div class="pt">'+esc(p.t)+'</div>'+chips(p)+'<h3>'+esc(p.n)+'</h3><p>'+esc(p.d)+'</p><div class="foot"><a href="'+esc(TLSocial.share(p.id,'direct'))+'" class="how" style="text-decoration:underline;text-underline-offset:3px">View full prompt</a><a class="btn sm" href="'+esc(TLSocial.share(p.id,'direct'))+'">Get the prompt<i>'+A+'</i></a></div></article>';
+const pcard=p=>'<article class="card lift"><div class="pt">'+esc(p.t)+'</div>'+chips(p)+'<h3>'+esc(p.n)+'</h3><p>'+esc(p.d)+'</p><div class="foot"><a href="'+esc(TLSocial.share(p.id,'facebook'))+'" class="how" style="text-decoration:underline;text-underline-offset:3px">View full prompt</a><a class="btn sm" href="'+esc(TLSocial.share(p.id,'facebook'))+'">Get the prompt<i>'+A+'</i></a></div></article>';
 const ALL=[...ITEMS.filter(p=>p.c=='Software'),...ITEMS.filter(p=>p.c=='Ebooks'),...PROMPTS.map(p=>Object.assign({pr:1},p)),...ITEMS.filter(p=>p.c=='Prompts'),...ITEMS.filter(p=>p.c=='Templates')];
 const money=p=>p.pt=='paid'&&p.price!=null?(p.cur=='USD'?'$':'\u09f3')+Number(p.price).toLocaleString('en-US'):p.pt=='free'?'Free':'';
 const rthumb=p=>p.img?'<div class="thumb'+(p.id==='free-ai'?' thumb-full':'')+'"><img src="'+esc(p.img)+'" alt="" loading="lazy" style="position:absolute;inset:0;width:100%;height:100%;object-fit:'+(p.id==='free-ai'?'contain':'cover')+'"></div>':(p.c=='Ebooks'||p.c=='Guides'||!TH[p.c])?'<div class="thumb t-eb"><div class="book">'+esc(p.n)+'<em>'+esc(p.c)+'</em></div></div>':TH[p.c];
 const rlabel=p=>p.b||(p.pt=='paid'?'Order':p.del=='none'?'Join the list':p.del=='text'?'Get the prompt':p.del=='link'?'Get it':'Download');
-const rcard=p=>{const pr=money(p),url=TLSocial.share(p.id,'direct',location.origin,p.rid);return '<article class="card lift">'+rthumb(p)+chips(p)+'<h3>'+esc(p.n)+'</h3><p>'+esc(p.d)+'</p><div class="foot">'+(pr?'<span class="price">'+esc(pr)+'</span>':'<a href="'+esc(url)+'" class="how" style="text-decoration:underline;text-underline-offset:3px">Details</a>')+'<a class="btn sm" href="'+esc(url)+'">'+esc(rlabel(p))+'<i>'+(p.del=='file'?DL:A)+'</i></a></div></article>'};
+const rcard=p=>{const pr=money(p),url=TLSocial.share(p.id,'facebook',location.origin,p.rid);return '<article class="card lift">'+rthumb(p)+chips(p)+'<h3>'+esc(p.n)+'</h3><p>'+esc(p.d)+'</p><div class="foot">'+(pr?'<span class="price">'+esc(pr)+'</span>':'<a href="'+esc(url)+'" class="how" style="text-decoration:underline;text-underline-offset:3px">Details</a>')+'<a class="btn sm" href="'+esc(url)+'">'+esc(rlabel(p))+'<i>'+(p.del=='file'?DL:A)+'</i></a></div></article>'};
 const G={};
 const setup=(v,items,cats)=>{
  const st={cat:'All',q:'',items,cats};G[v]=st;
@@ -75,5 +75,5 @@ $('mq').innerHTML=W.concat(W).map(w=>'<span class="lg"><img src="/a/logos/'+w[1]
 /* ---------- hero tabs ---------- */
 const HS=[
  {k:'Software',i:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 21h8"/></svg>',n:'Torque Jobs',d:'Tailors your CV to every job, then fills in the form.',p:'Install',u:'Chrome extension',b:'Get it',h:'https://jobs.torquelabs.app/'},
- {k:'Prompts',i:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 6h16M4 12h10M4 18h13"/></svg>',n:'Clean your PC',d:'A tested prompt that cleans a slow Windows PC safely.',p:'Copy',u:'179 copies',b:'View',h:'#p-clean-your-pc'},
+ {k:'Prompts',i:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 6h16M4 12h10M4 18h13"/></svg>',n:'Clean your PC',d:'A tested prompt that cleans a slow Windows PC safely.',p:'Copy',u:'179 copies',b:'View',h:'/r/pc-f/'},
 

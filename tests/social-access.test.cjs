@@ -89,7 +89,20 @@ const server=http.createServer((req,res)=>{
  const disabled=await setup({width:390,height:844},x=>({...x,social_access:{}}));await disabled.page.goto(SA.share(slug,'facebook',origin));await nameEmail(disabled.page,2);await disabled.page.getByRole('link',{name:/Open Claude/}).waitFor();await disabled.context.close();
  const failed=await setup({width:390,height:844},x=>x,true);await failed.page.goto(SA.share(slug,'facebook',origin));await failed.page.getByRole('heading',{name:'Resource unavailable'}).waitFor();await failed.page.getByRole('button',{name:'Try again'}).waitFor();assert.equal(await failed.page.locator('#gn').count(),0);await failed.context.close();
  console.log('PASS dynamic future resource, disabled platform, unavailable resource');
- const grid=await setup({width:1280,height:850});await grid.page.goto(origin+'/#resources');const card=grid.page.locator('#grid-resources article').filter({hasText:fixture.title});await card.locator('a.btn').click();await grid.page.locator('#gn').waitFor();assert.equal(grid.page.url(),SA.share(slug,'direct',origin,fixture.id));await grid.context.close();console.log('PASS resources grid navigation opens full page');
+ for(const width of [1280,390]){
+   const grid=await setup({width,height:850});await grid.page.goto(origin+'/#resources');
+   for(const r of resources){
+     const card=grid.page.locator('#grid-resources article').filter({hasText:r.title});
+     await card.waitFor();
+     assert.equal(await card.locator('a.btn').getAttribute('href'),SA.share(r.slug,'facebook',origin,r.id));
+     for(const href of await card.locator('a').evaluateAll(links=>links.map(a=>a.href)))assert.equal(href,SA.share(r.slug,'facebook',origin,r.id));
+   }
+   const card=grid.page.locator('#grid-resources article').filter({hasText:fixture.title});
+   await card.locator('a.btn').click();await grid.page.locator('#gn').waitFor();
+   assert.equal(grid.page.url(),SA.share(slug,'facebook',origin,fixture.id));
+   assert.equal(await grid.page.locator('.tl-stepper').getAttribute('aria-label'),'Step 1 of 3');
+   await grid.context.close();console.log('PASS default Facebook resource links and follow flow',width);
+ }
   for(const width of [1280,390]){
     const ai={...fixture,id:'e7841ab4-758e-4b2a-a17f-2a2bcbec922b',slug:'free-ai',title:'Free AI Plans & Offers',category:'Guides',delivery:'text',image_url:origin+'/a/free-ai-cover.jpg?v=2',social_access:settings};
     const {context,page}=await setup({width,height:850},x=>x,false,[ai]);
@@ -100,7 +113,7 @@ const server=http.createServer((req,res)=>{
     assert(await img.evaluate(i=>{const b=i.getBoundingClientRect();return getComputedStyle(i).objectFit==='contain'&&i.naturalHeight===1800&&Math.abs(b.width-b.height)<1&&b.width>240&&b.left>=0&&b.right<=innerWidth}));
     const other=page.locator('#grid-resources article').filter({hasText:fixture.title}).locator('.thumb img');
     assert.equal(await other.evaluate(i=>getComputedStyle(i).objectFit),'cover');
-    assert.equal(await card.locator('a.btn').getAttribute('href'),SA.share(ai.slug,'direct',origin,ai.id));
+    assert.equal(await card.locator('a.btn').getAttribute('href'),SA.share(ai.slug,'facebook',origin,ai.id));
     await context.close();console.log('PASS full free AI thumbnail in resource grid',width);
   }
   // Exercise the actual admin page against a mocked Supabase client.
