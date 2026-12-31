@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /admin/
+Disallow: /test-unlock/
+
+Sitemap: https://torquelabs.app/sitemap.xml
