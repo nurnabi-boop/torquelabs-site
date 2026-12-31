@@ -77,9 +77,19 @@
  function unavailable(){form.innerHTML='<h2>Resource unavailable</h2><p class="lead">We could not load the AI offers. Please try again in a moment.</p><button class="btn" id="ai-retry">Try again<i aria-hidden="true">↻</i></button>';$('ai-retry').onclick=()=>location.reload();}
  async function load(){
    try{
-     const u=new URL(cfg.url+'/rest/v1/resources');u.search=new URLSearchParams({select:'id,slug,title,delivery,price_type,button_label,social_access',slug:'eq.free-ai',published:'eq.true',limit:'1'});
+     const u=new URL(cfg.url+'/rest/v1/resources');u.search=new URLSearchParams({select:'id,slug,title,delivery,price_type,button_label,social_access,image_url',slug:'eq.free-ai',published:'eq.true',limit:'1'});
      const res=await fetch(u,{headers});if(!res.ok)throw Error();const rows=await res.json();resource=rows[0];
      if(!resource||resource.slug!=='free-ai'||resource.delivery!=='text'||resource.price_type==='paid')throw Error();
+     const cover=$('ai-cover');
+     if(cover&&resource.image_url){
+       try{
+         const image=new URL(resource.image_url,location.origin),fallback=cover.src;
+         if((image.protocol==='https:'||image.origin===location.origin)&&image.href!==fallback){
+           cover.addEventListener('error',()=>{cover.src=fallback},{once:true});
+           cover.src=image.href;
+         }
+       }catch{}
+     }
      source=SA.documentRoute(location.href)?.source||'direct';
      config=SA.config(resource.social_access,source);
      followRequired=SA.isPlatform(source)&&SA.usable(config,source);

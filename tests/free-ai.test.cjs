@@ -49,6 +49,10 @@ const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://local
     return r.fulfill({status:200,body:''});});
    const link=SA.share('free-ai',source,origin,id);assert.equal(SA.documentRoute(link).id,'free-ai');assert.equal(SA.documentRoute(link).source,source);
    await page.goto(link);await page.locator('#ai-name').waitFor();assert.deepEqual(await page.locator('.tl-step-name').allTextContents(),follow?['Name','Email','Follow']:['Name','Email']);assert.equal(await page.locator('.ai-offer').count(),0);
+   const cover=page.locator('#ai-cover');
+   await cover.waitFor();
+   await page.waitForFunction(()=>{const i=document.getElementById('ai-cover');return i.complete&&i.naturalWidth===1800&&i.naturalHeight===1800});
+   assert(await cover.evaluate(i=>{const b=i.getBoundingClientRect();return getComputedStyle(i).objectFit==='contain'&&Math.abs(b.width-b.height)<1&&b.width>240&&b.left>=0&&b.right<=innerWidth}));
    assert.equal(await page.locator('meta[property="og:image"]').getAttribute('content'),'https://torquelabs.app/a/free-ai-cover.jpg?v=2');
    await page.locator('#ai-name').fill('A');await page.getByRole('button',{name:'Continue'}).click();await page.getByText('Enter your name.',{exact:true}).waitFor();
    await page.locator('#ai-name').fill('QA Tester');await page.getByRole('button',{name:'Continue'}).click();await page.locator('#ai-email').waitFor();
@@ -82,7 +86,7 @@ const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://local
    await page.getByRole('button',{name:'Design',exact:true}).click();assert.equal(await page.locator('.ai-offer').count(),1);
    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth));assert.deepEqual(errors,[]);
    if(process.env.AI_SCREENSHOT&&source==='facebook'){await page.locator('#ai-categories button').first().click();await page.screenshot({path:process.env.AI_SCREENSHOT,fullPage:true})}
-   await context.close();console.log('PASS free AI directory',width,source,configured?'configured':'no follow','gate, retry, reload, claim, search, filters, all 17 product logos and official link');
+   await context.close();console.log('PASS free AI directory',width,source,configured?'configured':'no follow','uncropped full cover, gate, retry, reload, claim, search, filters, all 17 product logos and official link');
  }
  }finally{await browser.close();server.close();}
 })().catch(e=>{console.error(e);server.close();process.exitCode=1});

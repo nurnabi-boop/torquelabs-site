@@ -24,13 +24,13 @@ const server=http.createServer((req,res)=>{
  const suffix=u.pathname.endsWith('/')?'index.html':'';
  const f=path.join(base,u.searchParams.has('fallback')?'/index.html':u.pathname+suffix);
  if(!f.startsWith(base)){res.writeHead(403);return res.end();}
- fs.readFile(f,(err,data)=>{if(err){res.writeHead(404);return res.end('missing')}res.setHeader('Content-Type',({'html':'text/html','js':'application/javascript','css':'text/css'})[f.split('.').pop()]||'text/html');res.end(data);});
+ fs.readFile(f,(err,data)=>{if(err){res.writeHead(404);return res.end('missing')}res.setHeader('Content-Type',({'html':'text/html','js':'application/javascript','css':'text/css','jpg':'image/jpeg'})[f.split('.').pop()]||'text/html');res.end(data);});
 });
 (async()=>{
  await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port;
  const browser=await chromium.launch({...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{}),headless:true,args:['--no-sandbox']});
  try {
- async function setup(viewport,mutate=x=>x,fail=false){
+ async function setup(viewport,mutate=x=>x,fail=false,extra=[]){
   const context=await browser.newContext({viewport,permissions:['clipboard-read','clipboard-write']});const page=await context.newPage();const errors=[],events=[],claims=[];page.on('pageerror',e=>errors.push(e.message));
   await context.route('**/*',async route=>{
     const u=new URL(route.request().url());if(u.origin===origin)return route.continue();
@@ -39,7 +39,7 @@ const server=http.createServer((req,res)=>{
       if(u.pathname.endsWith('/resources')){
         if(fail)return route.fulfill({status:503,headers,json:{message:'Unavailable'}});
         const filter=(u.searchParams.get('slug')||u.searchParams.get('id')||'').slice(3);
-        return route.fulfill({headers,json:resources.filter(r=>!filter||r.slug===filter||r.id===filter).map(mutate)});
+        return route.fulfill({headers,json:resources.concat(extra).filter(r=>!filter||r.slug===filter||r.id===filter).map(mutate)});
       }
       if(u.pathname.endsWith('/record_resource_social_event')){events.push(route.request().postDataJSON());return route.fulfill({headers,json:null});}
       if(u.pathname.endsWith('/claim_resource_with_source')){const body=route.request().postDataJSON();claims.push(body);const r=resources.find(r=>r.id===body.p_resource);return route.fulfill({headers,json:{delivery:r.delivery,link_url:'https://example.com/claim',file_path:'folder/test.zip',file_name:'test.zip',body:'Text prompt'}});}
@@ -90,6 +90,19 @@ const server=http.createServer((req,res)=>{
  const failed=await setup({width:390,height:844},x=>x,true);await failed.page.goto(SA.share(slug,'facebook',origin));await failed.page.getByRole('heading',{name:'Resource unavailable'}).waitFor();await failed.page.getByRole('button',{name:'Try again'}).waitFor();assert.equal(await failed.page.locator('#gn').count(),0);await failed.context.close();
  console.log('PASS dynamic future resource, disabled platform, unavailable resource');
  const grid=await setup({width:1280,height:850});await grid.page.goto(origin+'/#resources');const card=grid.page.locator('#grid-resources article').filter({hasText:fixture.title});await card.locator('a.btn').click();await grid.page.locator('#gn').waitFor();assert.equal(grid.page.url(),SA.share(slug,'direct',origin,fixture.id));await grid.context.close();console.log('PASS resources grid navigation opens full page');
+  for(const width of [1280,390]){
+    const ai={...fixture,id:'e7841ab4-758e-4b2a-a17f-2a2bcbec922b',slug:'free-ai',title:'Free AI Plans & Offers',category:'Guides',delivery:'text',image_url:origin+'/a/free-ai-cover.jpg?v=2',social_access:settings};
+    const {context,page}=await setup({width,height:850},x=>x,false,[ai]);
+    await page.goto(origin+'/#resources');
+    const card=page.locator('#grid-resources article').filter({hasText:ai.title}),img=card.locator('.thumb img');
+    await img.scrollIntoViewIfNeeded();
+    await page.waitForFunction(()=>{const i=document.querySelector('#grid-resources .thumb-full img');return i&&i.complete&&i.naturalWidth===1800});
+    assert(await img.evaluate(i=>{const b=i.getBoundingClientRect();return getComputedStyle(i).objectFit==='contain'&&i.naturalHeight===1800&&Math.abs(b.width-b.height)<1&&b.width>240&&b.left>=0&&b.right<=innerWidth}));
+    const other=page.locator('#grid-resources article').filter({hasText:fixture.title}).locator('.thumb img');
+    assert.equal(await other.evaluate(i=>getComputedStyle(i).objectFit),'cover');
+    assert.equal(await card.locator('a.btn').getAttribute('href'),SA.share(ai.slug,'direct',origin,ai.id));
+    await context.close();console.log('PASS full free AI thumbnail in resource grid',width);
+  }
   // Exercise the actual admin page against a mocked Supabase client.
   const adminContext=await browser.newContext({viewport:{width:1280,height:850},permissions:['clipboard-read','clipboard-write']});
   const admin=await adminContext.newPage();let adminErrors=[];admin.on('pageerror',e=>adminErrors.push(e.message));
