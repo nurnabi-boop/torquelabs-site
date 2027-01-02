@@ -1,7 +1,7 @@
 /* ---------- router ---------- */
 const VIEWS=['home','resources'];
 const ALIAS={store:'resources',prompts:'resources','store-os':'home'};
-const HOMESEC=['spot','how','faq'];
+const HOMESEC=['spot','fk','fk-inside','how','faq'];
 const nav=$('nav'),pill=$('pill'),hl=pill.querySelector('.hl'),links=[...pill.querySelectorAll('a[data-v]')];
 let view='home';
 const moveHl=key=>{const a=links.find(l=>l.dataset.v==key)||links[0];hl.style.left=a.offsetLeft+'px';hl.style.width=a.offsetWidth+'px'};
