@@ -40,7 +40,7 @@ const server=http.createServer((req,res)=>{
       if(route.request().method()==='OPTIONS')return route.fulfill({status:204,headers});
       if(u.pathname.endsWith('/founders-kit-checkout')){
         const data=route.request().postDataJSON();kitState.calls.push(data);
-        return route.fulfill({headers,json:data.action==='start'?kitSession:kitState.status==='paid'?{status:'paid',download_url:u.origin+'/storage/v1/object/sign/resource-paid-files/test.zip?token=mock'}:{status:kitState.status}});
+        return route.fulfill({headers,json:data.action==='availability'?{enabled:kitState.enabled!==false,secured:true}:data.action==='start'?kitSession:kitState.status==='paid'?{status:'paid',download_url:u.origin+'/storage/v1/object/sign/resource-paid-files/test.zip?token=mock'}:{status:kitState.status}});
       }
       if(u.pathname.endsWith('/resources')){
         if(fail)return route.fulfill({status:503,headers,json:{message:'Unavailable'}});
@@ -95,6 +95,14 @@ const server=http.createServer((req,res)=>{
  const disabled=await setup({width:390,height:844},x=>({...x,social_access:{}}));await disabled.page.goto(SA.share(slug,'facebook',origin));await nameEmail(disabled.page,2);await disabled.page.getByRole('link',{name:/Open Claude/}).waitFor();await disabled.context.close();
  const failed=await setup({width:390,height:844},x=>x,true);await failed.page.goto(SA.share(slug,'facebook',origin));await failed.page.getByRole('heading',{name:'Resource unavailable'}).waitFor();await failed.page.getByRole('button',{name:'Try again'}).waitFor();assert.equal(await failed.page.locator('#gn').count(),0);await failed.context.close();
  console.log('PASS dynamic future resource, disabled platform, unavailable resource');
+ {
+  const state={enabled:false,status:'pending',calls:[]};
+  const {context,page}=await setup({width:375,height:850},x=>x,false,[{...kit,social_access:settings}],state);
+  await page.goto(SA.share(kit.slug,'facebook',origin,kit.id));
+  await page.getByRole('heading',{name:'Payments temporarily unavailable'}).waitFor();
+  assert.equal(await page.locator('#gn').count(),0);assert.equal(state.calls.length,1);
+  await context.close();console.log('PASS payment-disabled state prevents a broken purchase');
+ }
  for(const width of [1280,375]){
   const state={status:'pending',calls:[]};
   const {context,page,errors,claims}=await setup({width,height:850},x=>x,false,[{...kit,social_access:settings}],state);
@@ -108,7 +116,7 @@ const server=http.createServer((req,res)=>{
   await page.locator('#kit-pay').waitFor();assert.equal(await page.locator('#kit-pay').getAttribute('href'),kitSession.checkout_url);
   assert.equal(await page.locator('#kit-download').count(),0);assert.equal(claims.length,0);
   await page.waitForFunction(()=>document.querySelector('#kit-status')?.textContent.includes('not confirmed'));
-  assert.equal(state.calls[0].action,'start');assert.equal(state.calls[0].resource_id,kit.id);
+  const start=state.calls.find(call=>call.action==='start');assert(start);assert.equal(start.resource_id,kit.id);
   state.status='paid';await page.locator('#kit-check').click();await page.locator('#kit-download').waitFor();assert.match(await page.locator('#kit-download').getAttribute('href'),/resource-paid-files/);
   await page.reload();await page.locator('#kit-download').waitFor();assert.deepEqual(errors,[]);
   await context.close();console.log('PASS paid Founder Kit Facebook-only name/email/follow, pending payment, verified download and reload',width);

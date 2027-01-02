@@ -50,6 +50,11 @@ Deno.serve(async(req:Request)=>{
     }
     if(origin&&!approvedOrigin.has(origin))return reply({error:"Origin not allowed"},403);
     const data=JSON.parse(raw),c=await config();
+    if(data.action==="availability"){
+      const f=await rpc("kit_file_state");
+      const secured=f?.private_bucket===true&&f.source_size===null&&Number(f.private_size)>0;
+      return reply({enabled:c.enabled===true&&f?.published===true&&secured,secured});
+    }
     if(data.action==="start"){
       if(!c.enabled||data.resource_id!==c.resource_id)return reply({error:"Checkout not available"},503);
       const name=typeof data.name==="string"?data.name.trim():"",email=typeof data.email==="string"?data.email.trim():"";

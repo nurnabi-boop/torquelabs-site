@@ -40,7 +40,7 @@
     var template=document.getElementById('rp-fallback-template');
     document.body.replaceChildren(template.content.cloneNode(true));document.body.className='resource-page';
     var css=document.createElement('link');css.rel='stylesheet';css.href='/a/resource-page.css?v=9';document.head.appendChild(css);
-    var config=document.createElement('script');config.src='/a/tl-config.js';config.onload=function(){var app=document.createElement('script');app.src='/a/resource-page.js?v=10';document.body.appendChild(app);};document.body.appendChild(config);
+    var config=document.createElement('script');config.src='/a/tl-config.js';config.onload=function(){var app=document.createElement('script');app.src='/a/resource-page.js?v=11';document.body.appendChild(app);};document.body.appendChild(config);
    });return;
   }
   document.documentElement.classList.add('resource-redirect');location.replace(target);

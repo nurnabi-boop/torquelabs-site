@@ -124,6 +124,10 @@ async function load(){
   const count=Number(r.download_count);if(count>=10){$('rp-count').textContent=count.toLocaleString('en-US')+(p.del==='text'?' copies':' downloads');$('rp-count').hidden=false;}
   const displaySource=isKit(p)?'facebook':forced.source;
   if(social.isPlatform(displaySource)){$('rp-source').textContent=({facebook:'Facebook',x:'X',instagram:'Instagram'})[displaySource]+' resource';$('rp-source').hidden=false;}
+  if(isKit(p)&&!priorKit()?.token){
+   const availability=await kitRequest({action:'availability'});
+   if(!availability.enabled){fill(rhead('Payments temporarily unavailable')+'<p class="lead">We are getting our secure payment service ready. Please check back soon to purchase the Founder’s Kit for $19.</p><button id="kit-retry" type="button" class="btn ghost" style="margin-top:12px">Try again</button>');$('kit-retry').onclick=()=>location.reload();return;}
+  }
   getRes(p,forced.source);
  }catch{unavailable('Check your connection and try again. Your resource has not been unlocked.')}
 }

@@ -76,8 +76,8 @@ jobs:
               done
               echo 'VERIFIED_ALL_PRODUCT_LOGOS 14'
               curl --fail --silent --show-error --location --max-time 10 'https://torquelabs.app/r/?founder-s-kit-10-business-templates-f' -o /tmp/kit.html
-              grep -Fq '/a/resource-page.js?v=10' /tmp/kit.html
-              curl --fail --silent --show-error --location --max-time 10 'https://torquelabs.app/a/resource-page.js?v=10' -o /tmp/kit.js
+              grep -Fq '/a/resource-page.js?v=11' /tmp/kit.html
+              curl --fail --silent --show-error --location --max-time 10 'https://torquelabs.app/a/resource-page.js?v=11' -o /tmp/kit.js
               grep -Fq 'founders-kit-checkout' /tmp/kit.js
               echo 'VERIFIED_FOUNDER_KIT_ROUTE'
               echo "VERIFIED_PUBLIC_RELEASE $EXPECTED_SHA"
