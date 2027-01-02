@@ -40,7 +40,7 @@
     var template=document.getElementById('rp-fallback-template');
     document.body.replaceChildren(template.content.cloneNode(true));document.body.className='resource-page';
     var css=document.createElement('link');css.rel='stylesheet';css.href='/a/resource-page.css?v=9';document.head.appendChild(css);
-    var config=document.createElement('script');config.src='/a/tl-config.js';config.onload=function(){var app=document.createElement('script');app.src='/a/resource-page.js?v=9';document.body.appendChild(app);};document.body.appendChild(config);
+    var config=document.createElement('script');config.src='/a/tl-config.js';config.onload=function(){var app=document.createElement('script');app.src='/a/resource-page.js?v=10';document.body.appendChild(app);};document.body.appendChild(config);
    });return;
   }
   document.documentElement.classList.add('resource-redirect');location.replace(target);
@@ -118,7 +118,7 @@
       <h2 class="fk-h">Win clients.<br><span>Get paid.</span><br>Look pro.</h2>
       <p class="fk-lead">Ten ready-made templates for founders, freelancers and small agencies. Pitch deck, proposal, contract, invoice, brand book and more. Add your name and send.</p>
       <div class="fk-price"><strong>$19</strong><s>$49</s><span>Save $30</span></div>
-      <div class="fk-acts"><a class="btn" href="/#p-founder-s-kit-10-business-templates">Get the kit for $19<i><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12h14M13 6l6 6-6 6"/></svg></i></a><a class="btn ghost" href="#fk-inside">See what's inside</a></div>
+      <div class="fk-acts"><a class="btn" href="/r/?founder-s-kit-10-business-templates-f">Get the kit for $19<i><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12h14M13 6l6 6-6 6"/></svg></i></a><a class="btn ghost" href="#fk-inside">See what's inside</a></div>
       <p class="fk-note"><i class="dot"></i>PDF + Notion files · One-time payment · Launch price</p>
     </div>
     <div class="fk-art rv"><img src="/founders-kit/kit-preview.webp" width="1103" height="981" alt="Pages from the Founder's Kit: pitch deck, brand book, project proposal, content calendar and invoice" loading="lazy" decoding="async"></div>

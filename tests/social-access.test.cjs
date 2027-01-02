@@ -8,6 +8,8 @@ const profiles={facebook:'https://facebook.com/demo',x:'https://x.com/demo',inst
 const slug='claude-ultra-free-for-6-months-open-source';
 const fixture={id:'c7841ab4-758e-4b2a-a17f-2a2bcbec922b',title:'Claude Ultra Free for 6 Months (Open Source)',slug,category:'Software',summary:'Example resource description',tags:['Free'],image_url:'https://example.com/resource.jpg',delivery:'link',price_type:'free',currency:'BDT',download_count:0};
 const settings=Object.fromEntries(Object.keys(posts).map(k=>[k,{enabled:true,post:'',profile:profiles[k],actions:SA.platforms[k].actions}]));
+const kit={...fixture,id:'ae5806ff-b530-402b-b95a-3c74f1c2e58b',slug:'founder-s-kit-10-business-templates',title:"Founder's Kit: 10 Business Templates",delivery:'file',price_type:'paid',price:19,currency:'USD'};
+const kitSession={id:'04a6480a-9649-4e0a-ad0b-114d71054880',token:'test-session-token',checkout_url:'https://buy.polar.sh/test-checkout'};
 const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'*','Access-Control-Allow-Methods':'GET, POST, OPTIONS'};
 const alias=['claude','muse','pc'];
 const resources=[fixture,{...fixture,id:'b7841ab4-758e-4b2a-a17f-2a2bcbec922b',slug:'muse-ai-auto-allow-2',title:'Muse AI Auto Allow',delivery:'file'},{...fixture,id:'a7841ab4-758e-4b2a-a17f-2a2bcbec922b',slug:'clean-your-pc',title:'Clean your PC',delivery:'text'},{...fixture,id:'d7841ab4-758e-4b2a-a17f-2a2bcbec922b',slug:'new-resource',title:'New admin resource'}].map(x=>({...x,social_access:settings}));
@@ -30,12 +32,16 @@ const server=http.createServer((req,res)=>{
  await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port;
  const browser=await chromium.launch({...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{}),headless:true,args:['--no-sandbox']});
  try {
- async function setup(viewport,mutate=x=>x,fail=false,extra=[]){
+ async function setup(viewport,mutate=x=>x,fail=false,extra=[],kitState={status:'pending',calls:[]}){
   const context=await browser.newContext({viewport,permissions:['clipboard-read','clipboard-write']});const page=await context.newPage();const errors=[],events=[],claims=[];page.on('pageerror',e=>errors.push(e.message));
   await context.route('**/*',async route=>{
     const u=new URL(route.request().url());if(u.origin===origin)return route.continue();
     if(u.hostname.endsWith('supabase.co')){
       if(route.request().method()==='OPTIONS')return route.fulfill({status:204,headers});
+      if(u.pathname.endsWith('/founders-kit-checkout')){
+        const data=route.request().postDataJSON();kitState.calls.push(data);
+        return route.fulfill({headers,json:data.action==='start'?kitSession:kitState.status==='paid'?{status:'paid',download_url:u.origin+'/storage/v1/object/sign/resource-paid-files/test.zip?token=mock'}:{status:kitState.status}});
+      }
       if(u.pathname.endsWith('/resources')){
         if(fail)return route.fulfill({status:503,headers,json:{message:'Unavailable'}});
         const filter=(u.searchParams.get('slug')||u.searchParams.get('id')||'').slice(3);
@@ -89,6 +95,24 @@ const server=http.createServer((req,res)=>{
  const disabled=await setup({width:390,height:844},x=>({...x,social_access:{}}));await disabled.page.goto(SA.share(slug,'facebook',origin));await nameEmail(disabled.page,2);await disabled.page.getByRole('link',{name:/Open Claude/}).waitFor();await disabled.context.close();
  const failed=await setup({width:390,height:844},x=>x,true);await failed.page.goto(SA.share(slug,'facebook',origin));await failed.page.getByRole('heading',{name:'Resource unavailable'}).waitFor();await failed.page.getByRole('button',{name:'Try again'}).waitFor();assert.equal(await failed.page.locator('#gn').count(),0);await failed.context.close();
  console.log('PASS dynamic future resource, disabled platform, unavailable resource');
+ for(const width of [1280,375]){
+  const state={status:'pending',calls:[]};
+  const {context,page,errors,claims}=await setup({width,height:850},x=>x,false,[{...kit,social_access:settings}],state);
+  await page.goto(SA.share(kit.slug,'direct',origin,kit.id));await nameEmail(page,3);
+  assert.equal(await page.locator('[data-sa-action]').count(),1);
+  assert.equal(await page.locator('[data-sa-action]').getAttribute('href'),new URL(profiles.facebook).href);
+  assert(await page.locator('[data-sa-get]').isDisabled());
+  const popupPromise=context.waitForEvent('page');await page.locator('[data-sa-action]').click();const popup=await popupPromise;await popup.close();
+  await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
+  await page.locator('[data-sa-get]:enabled').waitFor();await page.locator('[data-sa-get]').click();
+  await page.locator('#kit-pay').waitFor();assert.equal(await page.locator('#kit-pay').getAttribute('href'),kitSession.checkout_url);
+  assert.equal(await page.locator('#kit-download').count(),0);assert.equal(claims.length,0);
+  await page.waitForFunction(()=>document.querySelector('#kit-status')?.textContent.includes('not confirmed'));
+  assert.equal(state.calls[0].action,'start');assert.equal(state.calls[0].resource_id,kit.id);
+  state.status='paid';await page.locator('#kit-check').click();await page.locator('#kit-download').waitFor();assert.match(await page.locator('#kit-download').getAttribute('href'),/resource-paid-files/);
+  await page.reload();await page.locator('#kit-download').waitFor();assert.deepEqual(errors,[]);
+  await context.close();console.log('PASS paid Founder Kit Facebook-only name/email/follow, pending payment, verified download and reload',width);
+ }
  for(const width of [1280,390]){
    const grid=await setup({width,height:850});await grid.page.goto(origin+'/#resources');
    for(const r of resources){

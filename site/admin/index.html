@@ -534,10 +534,12 @@ body.drawer-on{overflow:hidden}
       +'<div class="field"><label for="sa-'+k+'-profile">Profile URL</label><input type="url" maxlength="2048" id="sa-'+k+'-profile" placeholder="https://"></div>'
       +'<div class="sa-admin-buttons"><button type="button" class="btn ghost" id="sa-'+k+'-copy">Create Unlock Link</button><button type="button" class="btn ghost" id="sa-'+k+'-preview">Preview Flow</button></div><p class="hint" id="sa-'+k+'-message" aria-live="polite"></p></div>';
   }).join('');
+  var KIT_ID='ae5806ff-b530-402b-b95a-3c74f1c2e58b';
+  function isKit(p){return p&&p.id===KIT_ID;}
   function readSocial() {
-    var out={},eligible=radio("price")!=="paid"&&radio("del")!=="none";
+    var out={},eligible=(radio("price")!=="paid"||isKit(editing))&&radio("del")!=="none";
     socialKeys.forEach(function(k){
-      var c={enabled:eligible&&$("sa-"+k+"-enabled").checked,post:"",profile:$("sa-"+k+"-profile").value.trim(),actions:["follow"]};
+      var c={enabled:eligible&&(isKit(editing)?k==="facebook":$("sa-"+k+"-enabled").checked),post:"",profile:$("sa-"+k+"-profile").value.trim(),actions:["follow"]};
       out[k]=c;
     });
     return out;
@@ -547,7 +549,7 @@ body.drawer-on{overflow:hidden}
       var c=data[k],name=SA.platforms[k].name;
       if(c.profile&&!SA.profileOK(c.profile,k))return name+": enter a valid profile URL.";
       if(c.enabled){
-        if(price==="paid"||delivery==="none")return "Social access is for downloadable free resources. Disable it for paid or upcoming resources.";
+        if((price==="paid"&&!isKit(editing))||delivery==="none")return "Social access is for downloadable free resources. Disable it for paid or upcoming resources.";
         if(!c.profile)return name+": add a profile URL before enabling the flow.";
       }
     }
@@ -556,9 +558,11 @@ body.drawer-on{overflow:hidden}
   function setSocial(p) {
     socialKeys.forEach(function(k){
       var c=SA.config(p&&p.social_access,k);
-      $("sa-"+k+"-enabled").checked=c.enabled||(k==="facebook"&&!(p&&p.social_access&&Object.prototype.hasOwnProperty.call(p.social_access,k))&&(!p||(p.price_type!=="paid"&&p.delivery!=="none")));
+      $("sa-"+k+"-enabled").disabled=!!isKit(p);
+      $("sa-"+k+"-enabled").checked=isKit(p)?k==="facebook":c.enabled||(k==="facebook"&&!(p&&p.social_access&&Object.prototype.hasOwnProperty.call(p.social_access,k))&&(!p||(p.price_type!=="paid"&&p.delivery!=="none")));
       $("sa-"+k+"-profile").value=c.profile||(k==='facebook'?'https://www.facebook.com/profile.php?id=61578837823777':'');
-      $("sa-"+k+"-copy").disabled=!(p&&p.slug);
+      $("sa-"+k+"-copy").disabled=!(p&&p.slug)||(isKit(p)&&k!=="facebook");
+      $("sa-"+k+"-preview").disabled=!!isKit(p)&&k!=="facebook";
       $("sa-"+k+"-message").textContent="";
     });
     $("sa-direct-copy").disabled=!(p&&p.slug);
@@ -595,7 +599,7 @@ body.drawer-on{overflow:hidden}
     overlay.onclick=function(e){if(e.target===overlay)closePreview();};
     document.addEventListener("keydown",key,true);
     var previewImage=$("dropImg").hidden?"":$("dropImg").src;
-    dispose=SA.mountPreview(mount,{id:"preview",title:$("fTitle").value||"Resource title",description:$("fSum").value,image:previewImage},k,c,{preview:true,onClose:closePreview,onGet:function(){closePreview();msg.textContent="Preview complete. The resource would now be unlocked."; }});
+    dispose=SA.mountPreview(mount,{id:"preview",title:$("fTitle").value||"Resource title",description:$("fSum").value,image:previewImage},k,c,{preview:true,onClose:closePreview,onGet:function(){closePreview();msg.textContent=isKit(editing)?"Preview complete. The buyer would now continue to secure Polar checkout.":"Preview complete. The resource would now be unlocked."; }});
   }
   $("sa-direct-copy").onclick=async function(){
     if(!editing||!editing.slug)return;
@@ -607,7 +611,7 @@ body.drawer-on{overflow:hidden}
       if(!editing||!editing.slug)return;
       var button=$("sa-"+k+"-copy"),msg=$("sa-"+k+"-message"),c=readSocial()[k];c.enabled=true;
       if(!SA.usable(c,k)){msg.textContent="Enter valid URLs for each selected step first.";return;}
-      if(editing.price_type==="paid"||editing.delivery==="none"||!editing.published){msg.textContent="Save this as a published, free, downloadable resource first.";return;}
+      if((editing.price_type==="paid"&&!isKit(editing))||(isKit(editing)&&k!=="facebook")||editing.delivery==="none"||!editing.published){msg.textContent="Save this as a published, free, downloadable resource first.";return;}
       var id=editing.id,slug=editing.slug;button.disabled=true;button.textContent="Creating…";msg.textContent="";
       try{
         var fresh=await sb.from("resources").select("social_access").eq("id",id).maybeSingle();
@@ -869,8 +873,8 @@ let count=(key,items=d.rows)=>items.reduce((n,r)=>n+(key==='all'||key===r.verdic
       var label=k==="direct"?"Normal link":SA.platforms[k].name,link=el("a","share-link-url",url);
       link.href=url;link.target="_blank";link.rel="noopener noreferrer";
       var info=el("div","share-link-info"),head=el("div","share-link-label");head.appendChild(el("strong","",label));
-      var active=k!=="direct"&&p.price_type!=="paid"&&p.delivery!=="none"&&SA.usable(SA.config(p.social_access,k),k);
-      head.appendChild(el("span","share-link-status "+(active?"active":""),k==="direct"?"No unlock":active?"Unlock enabled":"No unlock · configure"));
+      var active=k!=="direct"&&(p.price_type!=="paid"||isKit(p))&&p.delivery!=="none"&&SA.usable(SA.config(p.social_access,k),k);
+      head.appendChild(el("span","share-link-status "+(active?"active":""),isKit(p)?(k==="facebook"?"Facebook + $19 checkout":"Opens Facebook + checkout"):k==="direct"?"No unlock":active?"Unlock enabled":"No unlock · configure"));
       info.appendChild(head);info.appendChild(link);
       row.appendChild(info);
       var copy=el("button","btn ghost","Copy");copy.type="button";copy.setAttribute("aria-label","Copy "+label+" link");copy.onclick=async function(){try{await navigator.clipboard.writeText(url);copy.textContent="Copied";}catch{window.prompt("Copy link",url);}};row.appendChild(copy);list.appendChild(row);
@@ -919,7 +923,7 @@ let count=(key,items=d.rows)=>items.reduce((n,r)=>n+(key==='all'||key===r.verdic
   function syncBoxes() {
     var d = radio("del"), p = radio("price");
     $("boxLink").hidden = d !== "link"; $("boxFile").hidden = d !== "file"; $("boxText").hidden = d !== "text"; $("boxNone").hidden = d !== "none";
-    $("boxPrice").hidden = p !== "paid"; $("paidNote").hidden = p !== "paid";
+    $("boxPrice").hidden = p !== "paid"; $("paidNote").hidden = p !== "paid"; $("paidNote").textContent=isKit(editing)?"Polar securely charges $19 USD once. The ZIP is provided after payment confirmation.":"Paid resources show the price and an order request form. People leave their name and email, and you follow up. No payment is taken on the site.";
   }
   document.querySelectorAll('input[name="del"],input[name="price"]').forEach(function (x) { x.onchange = syncBoxes; });
 
@@ -1022,6 +1026,7 @@ let count=(key,items=d.rows)=>items.reduce((n,r)=>n+(key==='all'||key===r.verdic
     if (d === "text" && !body) return note("formMsg", "Add the text people will copy.");
     var price = $("fPrice").value === "" ? null : Number($("fPrice").value);
     if (pt === "paid" && (price == null || isNaN(price) || price < 0)) return note("formMsg", "Add the price.");
+    if(isKit(editing)&&(pt!=="paid"||d!=="file"||price!==19||$("fCur").value!=="USD"))return note("formMsg","Founder’s Kit uses a linked $19 USD Polar product. Keep paid ZIP delivery and this price until its checkout is updated.");
     var socialData=readSocial(),socialError=validateSocial(socialData,pt,d);
     if(socialError)return note("formMsg",socialError);
     if(editing && editing.slug==="free-ai"){
@@ -1043,8 +1048,9 @@ let count=(key,items=d.rows)=>items.reduce((n,r)=>n+(key==='all'||key===r.verdic
       if (d === "file" && newFile) {
         var safe = newFile.name.replace(/[^A-Za-z0-9._-]+/g, "-").replace(/^-+|-+$/g, "") || "file";
         var fp = uuid() + "/" + safe;
-        var fu = await sb.storage.from("resource-files").upload(fp, newFile, { contentType: newFile.type || "application/octet-stream", upsert: false });
-        if (fu.error) throw fu.error; uploaded.push(["resource-files", fp]);
+        var fileBucket=isKit(editing)?"resource-paid-files":"resource-files";
+        var fu = await sb.storage.from(fileBucket).upload(fp, newFile, { contentType: newFile.type || "application/octet-stream", upsert: false });
+        if (fu.error) throw fu.error; uploaded.push([fileBucket, fp]);
         filePath = fp; fileName = newFile.name;
       }
       var sw = cat.toLowerCase() === "software", oldGuide = editing && content[editing.id] ? content[editing.id].guide_path : null;
@@ -1069,7 +1075,7 @@ let count=(key,items=d.rows)=>items.reduce((n,r)=>n+(key==='all'||key===r.verdic
       if (cr.error) throw cr.error;
       uploaded = [];
       if (oldImg && oldImg !== imageUrl) { var op = pathFrom(oldImg, "resource-images"); if (op) sb.storage.from("resource-images").remove([op]); }
-      if (oldFile && oldFile !== cdata.file_path) sb.storage.from("resource-files").remove([oldFile]);
+      if (oldFile && oldFile !== cdata.file_path) sb.storage.from(isKit(editing)?"resource-paid-files":"resource-files").remove([oldFile]);
       if (oldGuide && oldGuide !== cdata.guide_path) sb.storage.from("resource-files").remove([oldGuide]);
       note("resMsg", (editing ? '"' + data.title + '" is updated.' : '"' + data.title + '" is saved.') + (data.published ? " It's on the website now." : " It's hidden for now."), true);
       closeDrawer(); resetForm(); await load(); openShareLinks(r.data);
@@ -1090,6 +1096,7 @@ let count=(key,items=d.rows)=>items.reduce((n,r)=>n+(key==='all'||key===r.verdic
   }
 
   async function remove(p) {
+    if(isKit(p))return note("resMsg","Hide Founder’s Kit instead of deleting it: existing paid orders need download access.");
     if (!confirm('Delete "' + p.title + '"? It leaves the website and can\'t be undone. The people who downloaded it stay in your Audience.')) return;
     var c = content[p.id] || {};
     var r = await sb.from("resources").delete().eq("id", p.id);
